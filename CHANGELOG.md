@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.6.1] - 2026-12-23
+- Prekinuta instalacija ili ažuriranje više ne ostavlja preuzete fajlove na Mac-u. Ostaci starijih prekinutih pokušaja se brišu pri sledećem.
+- Ako se ažuriranje prekine tokom zamene programa, stara verzija se vraća na mesto.
+
 ## [0.6.0] - 2026-12-23
 - Izgled programa: kao sistem, svetla ili tamna. Na početku prati izgled Mac-a. Bira se u podešavanjima ili u meniju View.
 - Instalacija dodaje u FilmCraft i raspored „Desktop 16/9“. Početni ostaje „Mobilni 9/16“.

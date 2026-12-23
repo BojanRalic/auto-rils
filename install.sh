@@ -14,7 +14,9 @@ main() {
   if [[ -z "$dest" ]]; then dest=/Applications; [[ -w "$dest" ]] || { dest="$HOME/Applications"; mkdir -p "$dest" }; fi
   [[ -w "$dest" ]] || { fail "Nemam dozvolu da pišem u folder $dest."; return 1 }
 
-  TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+  TMP="$(mktemp -d)"; SWAP=""; FRESH=""; trap cleanup EXIT; trap 'cleanup; exit 130' INT TERM HUP
+  # Downloads left by an attempt that was cut off more than a day ago.
+  local d; for d in "${TMP:h}"/tmp.*/Auto-Rils.zip(Nm+0); do rm -rf "${d:h}"; done
   say_ "Preuzimam Auto Rils (oko 50 MB)"
   get "$base/Auto-Rils.zip" "$TMP/Auto-Rils.zip" && get "$base/Auto-Rils.zip.sha256" "$TMP/sum" || { fail "Preuzimanje nije uspelo. Proveri internet i pokušaj ponovo."; return 1 }
   check "$TMP/Auto-Rils.zip" "$(cut -d' ' -f1 "$TMP/sum")" || { fail "Preuzeti fajl nije ispravan. Pokušaj ponovo."; return 1 }
@@ -29,9 +31,12 @@ main() {
     if kill -0 "$pid" 2>/dev/null; then return 1; fi
   fi
 
-  # The old version steps aside first and comes back if the copy fails.
+  # The old version steps aside first; cleanup brings it back if the copy fails or is interrupted.
+  [[ -e "$app" ]] || FRESH=1
+  SWAP="$app"
   if [[ -e "$app" ]]; then mv "$app" "$TMP/old.app"; fi
-  if ! ditto "$new" "$app"; then rm -rf "$app"; [[ -e "$TMP/old.app" ]] && mv "$TMP/old.app" "$app"; fail "Kopiranje u $dest nije uspelo."; return 1; fi
+  if ! ditto "$new" "$app"; then fail "Kopiranje u $dest nije uspelo."; return 1; fi
+  SWAP=""
 
   if [[ -z "$pid" ]]; then
     filmcraft "$dest" || say_ "FilmCraft nije instaliran. Preuzmi ga sa https://github.com/storytold/filmcraft/releases/latest"
@@ -39,6 +44,13 @@ main() {
     say_ "Gotovo. Auto Rils je u folderu $dest i sada se otvara."
   fi
   [[ -n "$AUTO_RILS_NO_OPEN" ]] || open "$app"
+}
+# Runs at every ending, also after Ctrl-C: nothing old or half-downloaded stays on the Mac.
+cleanup() {
+  if [[ -n "$SWAP" && -e "$TMP/old.app" ]]; then rm -rf "$SWAP"; mv "$TMP/old.app" "$SWAP"
+  elif [[ -n "$SWAP" && -n "$FRESH" ]]; then rm -rf "$SWAP"; fi
+  if [[ -d "$TMP/fc" ]]; then hdiutil detach -quiet -force "$TMP/fc" 2>/dev/null || true; fi
+  rm -rf "$TMP"
 }
 say_() { print -r -- "• $*" }
 fail() { print -r -- "GREŠKA: $*" }
