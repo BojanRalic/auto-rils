@@ -12,7 +12,7 @@ import AutoRilsCore
         .commands {
             CommandGroup(after: .appInfo) { Button("Proveri novu verziju…") { updater.check() } }
             CommandGroup(replacing: .help) { TutorialButton() }
-            CommandGroup(replacing: .newItem) { Button("Dodaj folder…") { store.pick() }.keyboardShortcut("o") }
+            CommandGroup(replacing: .newItem) { Button("Novi rils…") { store.naming = true }.keyboardShortcut("n"); Button("Dodaj postojeći folder…") { store.pick() }.keyboardShortcut("o") }
         }
         Window("Kako se pravi rils", id: "tutorial") { TutorialView() }.defaultSize(width: 600, height: 760).defaultPosition(.trailing)
         Settings { ProfilesView().environmentObject(store).environmentObject(updater) }
@@ -48,8 +48,11 @@ struct RootView: View {
                 }.padding(12)
             }
         } detail: {
-            if let r = store.current { ReelView(reel: r).id(r.id) } else { EmptyState() }
+            if let r = store.current {
+                ReelView(reel: r).id(r.id).task(id: r.id) { while !Task.isCancelled { try? await Task.sleep(for: .seconds(2)); await r.watch() } }
+            } else { EmptyState() }
         }
+        .sheet(isPresented: $store.naming) { NewReelSheet() }
         .onAppear {
             if !seenTutorial { seenTutorial = true; open(id: "tutorial") }
             if updater.automatic { updater.check(quiet: true) }
@@ -63,7 +66,8 @@ struct RootView: View {
         } message: { Text("Program će se zatvoriti i sam ponovo otvoriti. Tvoji rilsovi i podešavanja ostaju.\n\n\(updater.available?.notes ?? "")") }
         .alert("Verzija programa", isPresented: .init(get: { updater.message != nil }, set: { if !$0 { updater.message = nil } })) { Button("U redu") {} } message: { Text(updater.message ?? "") }
         .toolbar { ToolbarItem { Button { open(id: "tutorial") } label: { Label("Kako se pravi rils", systemImage: "questionmark.circle") }.help("Kako se pravi rils, korak po korak") } }
-        .toolbar { ToolbarItem { Button { store.pick() } label: { Label("Dodaj folder", systemImage: "folder.badge.plus") } } }
+        .toolbar { ToolbarItem { Button { store.pick() } label: { Label("Dodaj postojeći folder", systemImage: "folder.badge.plus") }.help("Dodaj postojeći folder") } }
+        .toolbar { ToolbarItem { Button { store.naming = true } label: { Label("Novi rils", systemImage: "plus") }.help("Novi rils: upiši ime, a program pravi foldere") } }
         .dropDestination(for: URL.self) { urls, _ in urls.forEach { store.add($0) }; return !urls.isEmpty }
         .alert("Auto Rils", isPresented: .init(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) { Button("U redu") {} } message: { Text(store.message ?? "") }
     }
@@ -73,11 +77,12 @@ struct EmptyState: View {
     @EnvironmentObject var store: Store
     var body: some View {
         ContentUnavailableView {
-            Label("Prevuci folder sa materijalom", systemImage: "film.stack")
+            Label("Napravi prvi rils", systemImage: "film.stack")
         } description: {
-            Text("U folderu mogu da stoje podfolderi glas, muzika, kamera, kadrovi i logo. Dovoljni su i samo snimci.")
+            Text("Upiši ime, a program pravi folder sa svim podfolderima. Ako već imaš folder sa snimcima, prevuci ga ovde.")
         } actions: {
-            Button("Izaberi folder…") { store.pick() }.controlSize(.large).buttonStyle(.borderedProminent)
+            Button("Novi rils…") { store.naming = true }.controlSize(.large).buttonStyle(.borderedProminent)
+            Button("Izaberi postojeći folder…") { store.pick() }.controlSize(.large)
             TutorialButton().buttonStyle(.link)
         }
     }

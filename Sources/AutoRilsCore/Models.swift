@@ -191,6 +191,16 @@ public enum MediaRole: String, Codable, CaseIterable {
         case .kadrovi: "Kadrovi"; case .logo: "Logo"
         }
     }
+    /// What goes into the subfolder of this name.
+    public var hint: String {
+        switch self {
+        case .glas: "snimljen glas bez slike"; case .muzika: "pesma"; case .kamera: "snimci na kojima neko priča u kameru"
+        case .kadrovi: "svi ostali snimci i fotografije"; case .logo: "logo, najbolje PNG"
+        }
+    }
+    public var icon: String {
+        switch self { case .glas: "mic"; case .muzika: "music.note"; case .kamera: "person.crop.rectangle"; case .kadrovi: "film"; case .logo: "seal" }
+    }
 }
 
 public struct FrameStat: Codable {

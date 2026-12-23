@@ -28,7 +28,7 @@ Program se javlja na internet samo kada tražiš proveru verzije ili preuzimanje
 
 ## Kako se koristi
 
-1. Napravi folder za rils. Podfolderi su opcioni, a dugme „Napravi podfoldere“ ih pravi umesto tebe:
+1. Klikni „Novi rils“ i upiši ime. Program pravi folder sa podfolderima na mestu koje jednom izabereš (na početku `~/Movies/Rilsovi`):
 
    | Podfolder | Šta ide unutra |
    |---|---|
@@ -40,7 +40,7 @@ Program se javlja na internet samo kada tražiš proveru verzije ili preuzimanje
    | `pre`, `posle` | snimci za šablon „Pre i posle“ |
 
    Snimci i slike van podfoldera računaju se kao kadrovi.
-2. Prevuci folder u aplikaciju i izaberi profil.
+2. Ubaci fajlove u podfoldere. Program ih sam primeti. Zatim izaberi profil. Postojeći folder možeš i da prevučeš u prozor.
 3. Ako ima govora, klikni „Prepoznaj govor“, pročitaj tekst, ispravi ga i iseci poštapalice.
 4. Izaberi ritam (ili šablon) i klikni „Napravi rils“. „Napravi tri verzije“ daje tri različita početka i ritma.
 5. Pogledaj brzi pregled. Klik na kadar ga menja drugim, a „Napravi novu verziju“ primenjuje izmene.

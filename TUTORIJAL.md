@@ -4,27 +4,30 @@ Ovim redom, od snimaka do objave. Isti tutorijal stoji i u programu: klikni na z
 
 **Pre prvog rilsa** program mora da bude instaliran. Komanda je na početnoj strani ovog projekta, u delu [Instalacija](README.md#instalacija).
 
-## 1. Pripremi folder
+## 1. Napravi novi rils
 
-![Folder sa podfolderima](docs/tutorijal/1-folder.png)
+![Prozor za novi rils](docs/tutorijal/1-novi-rils.png)
 
-Napravi jedan folder za svaki rils i u njemu podfoldere. Stavi samo ono što imaš.
+Klikni **Novi rils** ili znak **+** gore desno.
 
-- **kamera**: snimci na kojima neko priča u kameru
-- **glas**: snimljen glas bez slike
-- **kadrovi**: svi ostali snimci i fotografije
-- **muzika**: pesma
-- **logo**: logo
+- **1** Upiši ime rilsa.
+- **2** Klikni **Napravi foldere**. Program sam pravi folder i sve podfoldere u njemu, pa ga otvara.
 
-Ako želiš određen redosled, stavi broj na početak imena: „01 zora“, „02 more“.
-
-## 2. Dodaj folder u program
-
-![Prozor programa pre prvog rilsa](docs/tutorijal/2-prevuci.png)
-
-Prevuci ceo folder u prozor programa ili klikni **Izaberi folder**.
+Mesto na kome se prave folderi menjaš dugmetom **Promeni**. Dovoljno je jednom, program ga pamti.
 
 Samo prvi put: ako gore piše **Preuzmi model**, klikni na to i sačekaj. To je deo koji razume govor. Preuzima se jednom.
+
+## 2. Ubaci snimke u foldere
+
+![Šta ide u koji folder](docs/tutorijal/2-folderi.png)
+
+Prevuci svaki fajl u folder kome pripada. Popuni samo ono što imaš, ostali folderi mogu da budu prazni. Klik na red u programu otvara taj folder.
+
+Fajlovi se sami pojave u programu posle nekoliko sekundi.
+
+Ako želiš određen redosled, stavi broj na početak imena snimka: „01 zora“, „02 more“.
+
+Već imaš folder sa snimcima? Prevuci ga u prozor programa.
 
 ## 3. Izaberi profil i pregledaj snimke
 

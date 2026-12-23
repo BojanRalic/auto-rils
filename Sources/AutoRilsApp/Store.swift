@@ -19,6 +19,7 @@ typealias Made = ReelBuilder.Result
     @Published var usedIn: [String: String] = [:]
     /// The choices behind the current result; anything different asks for a new version.
     @Published private var made: ReelProject?
+    private var seen: String?, waiting: String?
     private var task: Task<Void, Never>?
     private var saving: Task<Void, Never>?
 
@@ -68,12 +69,20 @@ typealias Made = ReelBuilder.Result
         task?.cancel()
         phase = .scanning(0)
         let folder = project.folder
+        seen = MediaScanner.signature(of: folder); waiting = nil
         task = Task {
             do {
                 let found = try await MediaScanner.scan(folder: folder) { _, p in Task { @MainActor in if case .scanning = self.phase { self.phase = .scanning(p) } } }
                 assets = found; phase = .ready; refreshUse()
             } catch is CancellationError {} catch { phase = .failed(error.localizedDescription) }
         }
+    }
+    /// Called every two seconds for the open reel. Scans once new files stop growing, so half-copied clips are left alone.
+    func watch() async {
+        guard !phase.busy, let seen else { return }
+        let folder = project.folder, now = await Task.detached { MediaScanner.signature(of: folder) }.value
+        guard !phase.busy, now != seen else { waiting = nil; return }
+        if now == waiting { scan() } else { waiting = now }
     }
     func refreshUse() {
         let old = History.recent(besides: project.folder)
@@ -185,6 +194,11 @@ enum FilmCraftApp {
     @Published var modelReady = SpeechModel.installed
     @Published var download: Double?
     @Published var message: String?
+    @Published var naming = false           // the "Novi rils" sheet
+    /// Where new reel folders go; stays the same until the user picks another place.
+    @AppStorage("reelsHome") private var homePath = ""
+    static let defaultHome = FileManager.default.urls(for: .moviesDirectory, in: .userDomainMask)[0].appendingPathComponent("Rilsovi")
+    var home: URL { homePath.isEmpty ? Self.defaultHome : URL(fileURLWithPath: homePath) }
     @AppStorage("lastProfile") var lastProfile = ""
     private var batch: Task<Void, Never>?
     @Published var batching = false
@@ -214,6 +228,21 @@ enum FilmCraftApp {
         reels.append(r); selection = r.id
         if keep { remember() }
         r.scan()
+    }
+    func pickHome() {
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
+        p.prompt = "Izaberi"; p.message = "Izaberi gde se prave folderi za nove rilsove."; p.directoryURL = home
+        if p.runModal() == .OK, let u = p.url { homePath = u.path }
+    }
+    /// Makes the folder with all subfolders, adds the reel and opens the folder, ready for files.
+    func create(_ name: String) throws {
+        guard homePath.isEmpty || FileManager.default.fileExists(atPath: home.path) else {
+            throw RilsError("Sačuvano mesto više ne postoji ili disk nije priključen. Izaberi drugo mesto.")
+        }
+        let folder = try MediaScanner.createReel(named: name, in: home)
+        addOne(folder, remember: true)
+        NSWorkspace.shared.open(folder)
     }
     func pick() {
         let p = NSOpenPanel()

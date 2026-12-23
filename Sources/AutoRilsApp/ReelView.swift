@@ -87,11 +87,7 @@ struct MaterialSection: View {
             }
             if case .scanning(let p) = reel.phase { ProgressView(value: p) { Text("Pregledam snimke i slike").font(.callout).foregroundStyle(.secondary) } }
             else if reel.assets.isEmpty {
-                Notice(icon: "folder", text: "U folderu još nema materijala.") {
-                    Button("Napravi podfoldere") {
-                        do { try MediaScanner.createSubfolders(in: reel.project.folder); NSWorkspace.shared.open(reel.project.folder) } catch { reel.phase = .failed(error.localizedDescription) }
-                    }
-                }
+                EmptyFolders(reel: reel)
             }
             ForEach(MediaRole.allCases, id: \.self) { role in
                 let list = reel.assets.filter { $0.role == role }
@@ -104,6 +100,7 @@ struct MaterialSection: View {
         }
     }
     var note: String {
+        if reel.assets.isEmpty { return "Ubaci fajlove u foldere. Program ih sam primeti i prikaže ovde." }
         let off = reel.assets.filter { $0.problem != nil && !reel.project.isOn($0) }.count
         return off == 0 ? "Klikni na snimak da ga isključiš ili uključiš." : "Klikni na snimak da ga isključiš ili uključiš. Program je sam isključio: \(off)."
     }

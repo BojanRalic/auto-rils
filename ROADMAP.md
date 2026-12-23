@@ -42,3 +42,8 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 - [x] Instalacija jednom komandom
 - [x] Provera nove verzije i ažuriranje iz programa
 - [x] Tutorijal u programu i na GitHub-u
+
+## Faza 6: novi rils po imenu (0.4.0, 23.12.2026) ✓
+
+- [x] Folder i podfolderi se prave po upisanom imenu, na zapamćenom mestu
+- [x] Novi fajlovi u folderima se sami pojave u programu

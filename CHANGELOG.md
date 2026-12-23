@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2026-12-23
+- Novi rils: upišeš ime, a program pravi folder sa svim podfolderima i otvara ga.
+- Mesto za nove foldere se bira jednom i pamti.
+- Program sam primeti nove fajlove u folderima, bez dugmeta „Osveži“.
+- Prazan rils pokazuje šta ide u koji folder. Klik otvara taj folder.
+
 ## [0.3.0] - 2026-12-23
 - Instalacija jednom komandom u Terminalu. Ako FilmCraft nedostaje, instalira se i on.
 - Provera nove verzije iz programa i ažuriranje jednim klikom. Provera pri pokretanju je isključena dok je ne uključiš.

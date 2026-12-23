@@ -268,4 +268,27 @@ final class CoreTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent(try XCTUnwrap(s.image)).path), s.title)
         }
     }
+    func testNewReelMakesAllFoldersAndNeverTouchesAnOldOne() throws {
+        let fm = FileManager.default, place = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: place) }
+        let u = try MediaScanner.createReel(named: "  Šetnja 12/2026: more ", in: place)
+        XCTAssertEqual(u.lastPathComponent, "Šetnja 12-2026- more")
+        XCTAssertEqual(Set(try fm.contentsOfDirectory(atPath: u.path)), ["glas", "muzika", "kamera", "kadrovi", "logo"])
+        XCTAssertEqual(MediaScanner.reels(in: u).map(\.lastPathComponent), [u.lastPathComponent])
+        try Data("x".utf8).write(to: u.appendingPathComponent("kadrovi/a.mp4"))
+        XCTAssertThrowsError(try MediaScanner.createReel(named: "Šetnja 12/2026: more", in: place))
+        XCTAssertTrue(fm.fileExists(atPath: u.appendingPathComponent("kadrovi/a.mp4").path))
+        for bad in ["", "   ", "..", "."] { XCTAssertThrowsError(try MediaScanner.createReel(named: bad, in: place), bad) }
+    }
+    func testAddedAndGrowingFilesAreNoticed() throws {
+        let fm = FileManager.default, place = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: place) }
+        let u = try MediaScanner.createReel(named: "a", in: place), f = u.appendingPathComponent("kadrovi/x.mp4")
+        let empty = MediaScanner.signature(of: u); XCTAssertEqual(empty, "")
+        try Data(count: 10).write(to: f); let small = MediaScanner.signature(of: u)
+        try Data(count: 20).write(to: f); let big = MediaScanner.signature(of: u)
+        XCTAssertNotEqual(small, empty); XCTAssertNotEqual(small, big); XCTAssertEqual(big, MediaScanner.signature(of: u))
+        try fm.createDirectory(at: u.appendingPathComponent("auto-rils"), withIntermediateDirectories: true); try Data(count: 5).write(to: u.appendingPathComponent("auto-rils/rils.json"))
+        XCTAssertEqual(big, MediaScanner.signature(of: u), "the app's own files must not trigger a new scan")
+    }
 }

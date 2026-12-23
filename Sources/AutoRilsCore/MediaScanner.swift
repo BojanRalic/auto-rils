@@ -14,6 +14,21 @@ public enum MediaScanner {
         }
     }
 
+    /// A name that is safe as a folder name on any disk.
+    public static func folderName(_ typed: String) -> String {
+        let t = typed.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters).union(.newlines)).joined(separator: "-").trimmingCharacters(in: .whitespaces)
+        return String(t.drop { $0 == "." }.prefix(80)).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Makes <place>/<name> with all subfolders inside. Never touches a folder that already exists.
+    public static func createReel(named typed: String, in place: URL) throws -> URL {
+        let name = folderName(typed), url = place.appendingPathComponent(name)
+        guard !name.isEmpty else { throw RilsError("Upiši ime rilsa.") }
+        guard !FileManager.default.fileExists(atPath: url.path) else { throw RilsError("Folder „\(name)“ već postoji na tom mestu. Upiši drugo ime.") }
+        do { try createSubfolders(in: url) } catch { throw RilsError("Ne mogu da napravim folder na tom mestu. Izaberi drugo mesto.") }
+        return url
+    }
+
     /// A folder of reel folders is added as several reels.
     public static func reels(in folder: URL) -> [URL] {
         func dirs(_ u: URL) -> [URL] { ((try? FileManager.default.contentsOfDirectory(at: u, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []).filter(\.hasDirectoryPath) }
@@ -23,7 +38,8 @@ public enum MediaScanner {
         return inside.isEmpty || (inside.count == 1 && isReel(folder)) ? [folder] : inside
     }
 
-    public static func scan(folder: URL, progress: @escaping (String, Double) -> Void) async throws -> [MediaAsset] {
+    /// Every file the scan would look at, with the role its folder gives it.
+    static func files(in folder: URL) -> [(URL, MediaRole)] {
         let fm = FileManager.default
         var found: [(URL, MediaRole)] = []
         func list(_ u: URL) -> [URL] {
@@ -39,6 +55,14 @@ public enum MediaScanner {
         for d in deeper where ["pre", "posle"].contains(d.lastPathComponent.lowercased()) { found += list(d).map { ($0, .kadrovi) } }
         // Pictures and clips dropped straight into the folder count as footage.
         found += top.filter { video.contains($0.pathExtension.lowercased()) || photo.contains($0.pathExtension.lowercased()) }.map { ($0, .kadrovi) }
+        return found
+    }
+
+    /// Changes as soon as a file is added, removed, replaced or still being copied.
+    public static func signature(of folder: URL) -> String { files(in: folder).map { cacheKey($0.0, $0.1) }.sorted().joined(separator: "\n") }
+
+    public static func scan(folder: URL, progress: @escaping (String, Double) -> Void) async throws -> [MediaAsset] {
+        let found = files(in: folder)
 
         // Three files at a time keeps an 8 GB Mac responsive. Unchanged files come from the cache.
         var known = loadCache(folder), done = 0
