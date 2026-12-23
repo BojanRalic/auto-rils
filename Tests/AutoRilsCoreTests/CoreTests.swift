@@ -262,7 +262,7 @@ final class CoreTests: XCTestCase {
     func testTutorialPagesAreComplete() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let steps = TutorialStep.parse(try String(contentsOf: root.appendingPathComponent("TUTORIJAL.md"), encoding: .utf8))
-        XCTAssertEqual(steps.count, 9)
+        XCTAssertEqual(steps.count, 10)
         for (i, s) in steps.enumerated() {
             XCTAssertTrue(s.title.hasPrefix("\(i + 1). ")); XCTAssertFalse(s.lines.isEmpty)
             XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent(try XCTUnwrap(s.image)).path), s.title)

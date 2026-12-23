@@ -12,7 +12,12 @@ Otvori **Terminal** (Command + razmak, pa ukucaj Terminal), nalepi ovu komandu i
 curl -fsSL https://raw.githubusercontent.com/BojanRalic/auto-rils/main/install.sh | zsh
 ```
 
-Komanda preuzima Auto Rils sa ove strane, proverava da je fajl ispravan i stavlja program u folder Applications. Ako nemaš [FilmCraft](https://github.com/storytold/filmcraft), instalira i njega sa njegove zvanične strane. Na kraju otvara Auto Rils sa tutorijalom.
+Komanda radi sve redom:
+
+1. Preuzima Auto Rils sa ove strane, proverava da je fajl ispravan i stavlja program u folder Applications.
+2. Instalira [FilmCraft](https://github.com/storytold/filmcraft) sa njegove zvanične strane, ako ga nemaš.
+3. Dodaje u FilmCraft raspored prozora „Mobilni 9/16“ i postavlja ga kao početni. Tvoji rasporedi ostaju. Ako je FilmCraft otvoren, zatvori ga pre komande.
+4. Otvara Auto Rils sa tutorijalom.
 
 Potreban je Mac sa Apple čipom (M1 ili noviji) i macOS 14 ili noviji.
 

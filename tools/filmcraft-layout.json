@@ -1,0 +1,86 @@
+{
+ "name": "Mobilni 9/16",
+ "layout": {
+  "Split": {
+   "a": {
+    "Tabs": {
+     "active": 0,
+     "panels": [
+      "Program"
+     ]
+    }
+   },
+   "b": {
+    "Split": {
+     "a": {
+      "Tabs": {
+       "active": 0,
+       "panels": [
+        "Project",
+        "EffectControls",
+        "EssentialGraphics",
+        "Text",
+        "MediaBrowser",
+        "Effects",
+        "Markers",
+        "History",
+        "AudioClipMixer",
+        "Metadata",
+        "Libraries",
+        "Info"
+       ]
+      }
+     },
+     "b": {
+      "Split": {
+       "a": {
+        "Tabs": {
+         "active": 0,
+         "panels": [
+          "Tools"
+         ]
+        }
+       },
+       "b": {
+        "Split": {
+         "a": {
+          "Tabs": {
+           "active": 0,
+           "panels": [
+            "Timeline"
+           ]
+          }
+         },
+         "b": {
+          "Tabs": {
+           "active": 0,
+           "panels": [
+            "AudioMeters"
+           ]
+          }
+         },
+         "size": {
+          "FixedB": 64.9296875
+         },
+         "vertical": false
+        }
+       },
+       "size": {
+        "FixedA": 64.0
+       },
+       "vertical": false
+      }
+     },
+     "size": {
+      "Ratio": 0.501717209815979
+     },
+     "vertical": true
+    }
+   },
+   "size": {
+    "FixedA": 381.08203125
+   },
+   "vertical": false
+  }
+ }
+}

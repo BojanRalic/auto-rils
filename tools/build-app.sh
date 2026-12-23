@@ -10,7 +10,7 @@ APP="build/Auto Rils.app"; rm -rf "$APP"; mkdir -p "$APP/Contents/"{MacOS,Resour
 cp .build/release/AutoRilsApp "$APP/Contents/MacOS/Auto Rils"; strip -Sx "$APP/Contents/MacOS/Auto Rils"
 lipo vendor/filmcraft-cli -thin arm64 -output "$APP/Contents/Resources/bin/filmcraft-cli"
 cp vendor/whisper-cli "$APP/Contents/Resources/bin/"
-cp tools/LICENSES.txt install.sh "$APP/Contents/Resources/"
+cp tools/LICENSES.txt tools/filmcraft-layout.json install.sh "$APP/Contents/Resources/"
 mkdir "$APP/Contents/Resources/tutorijal"; cp TUTORIJAL.md docs/tutorijal/*.png "$APP/Contents/Resources/tutorijal/"
 T="$(mktemp -d)"; swift tools/icon.swift "$T/i.iconset"; iconutil -c icns "$T/i.iconset" -o "$APP/Contents/Resources/AppIcon.icns"; rm -rf "$T"
 cat > "$APP/Contents/Info.plist" <<P

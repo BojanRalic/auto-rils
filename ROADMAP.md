@@ -47,3 +47,7 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 
 - [x] Folder i podfolderi se prave po upisanom imenu, na zapamćenom mestu
 - [x] Novi fajlovi u folderima se sami pojave u programu
+
+## Faza 7: FilmCraft spreman za rad (0.5.0, 23.12.2026) ✓
+
+- [x] Instalacija dodaje FilmCraft i raspored „Mobilni 9/16“

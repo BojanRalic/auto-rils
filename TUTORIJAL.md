@@ -73,20 +73,30 @@ Ako ti se sve sviđa, pređi na korak 8.
 
 Zatim dole desno klikni **Napravi novu verziju**. Menja se samo taj kadar, sve ostalo ostaje isto.
 
-## 8. Sačuvaj video
+## 8. Otvori rils u FilmCraft-u
 
-![Izvoz u FilmCraft-u](docs/tutorijal/8-izvoz.png)
+![FilmCraft sa otvorenim rilsom](docs/tutorijal/8-filmcraft.png)
 
-Klikni **Otvori u FilmCraft-u**. Otvara se drugi program, na engleskom. Potrebna su ti samo dva klika:
+Klikni **Otvori u FilmCraft-u**. Otvara se drugi program, na engleskom. Ne moraš ništa da menjaš.
+
+- **1** Tvoj rils u punoj veličini. Razmak na tastaturi ga pušta i zaustavlja.
+- **2** Redosled kadrova, a ispod njih glas i muzika.
+- **3** Raspored prozora. Ako ekran izgleda drugačije, klikni ovde i izaberi **Mobilni 9/16**.
+
+## 9. Sačuvaj video
+
+![Izvoz u FilmCraft-u](docs/tutorijal/9-izvoz.png)
+
+Potrebna su ti samo dva klika:
 
 - **1** **Export** gore levo.
 - **2** Plavo dugme **Export** dole desno. Ostalo ne menjaj.
 
-Gotov video je u tvom folderu, u podfolderu **auto-rils**. Prenesi ga na telefon.
+Gotov video je u folderu tvog rilsa, u podfolderu **auto-rils**. Prenesi ga na telefon.
 
-## 9. Objavi
+## 10. Objavi
 
-![Naslovne slike i opis objave](docs/tutorijal/9-objava.png)
+![Naslovne slike i opis objave](docs/tutorijal/10-objava.png)
 
 - **Naslovne slike**: klikni na jednu i program ti pokazuje gde je fajl.
 - **Opis objave**: pročitaj ga, izmeni šta želiš i klikni **Kopiraj**.

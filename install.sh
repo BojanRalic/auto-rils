@@ -35,6 +35,7 @@ main() {
 
   if [[ -z "$pid" ]]; then
     filmcraft "$dest" || say_ "FilmCraft nije instaliran. Preuzmi ga sa https://github.com/storytold/filmcraft/releases/latest"
+    layout "$app/Contents/Resources/filmcraft-layout.json" || say_ "Raspored za FilmCraft nije dodat. Sve ostalo radi."
     say_ "Gotovo. Auto Rils je u folderu $dest i sada se otvara."
   fi
   [[ -n "$AUTO_RILS_NO_OPEN" ]] || open "$app"
@@ -47,7 +48,7 @@ check() { [[ "$(shasum -a 256 "$1" | cut -d' ' -f1)" == "$2" ]] }
 # FilmCraft exports the finished video. This exact version was tried with Auto Rils; FilmCraft updates itself later.
 filmcraft() {
   local v=0.21.1 sum=9863884af2e4cb3ef357d5ddd373f62c624d62f8fec9f31d09a136b243d533c3 a
-  for a in /Applications/FilmCraft.app "$HOME/Applications/FilmCraft.app"; do [[ -d "$a" ]] && return 0; done
+  for a in /Applications/FilmCraft.app "$HOME/Applications/FilmCraft.app"; do [[ -d "$a" ]] && { say_ "FilmCraft je već instaliran."; return 0 }; done
   say_ "Preuzimam FilmCraft $v (oko 130 MB), program u kome se rils čuva kao video"
   get "https://github.com/storytold/filmcraft/releases/download/v$v/filmcraft-$v-macos-universal.dmg" "$TMP/fc.dmg" || return 1
   check "$TMP/fc.dmg" "$sum" || return 1
@@ -55,5 +56,26 @@ filmcraft() {
   # Finder marks on the disk image fail --strict, so this checks who signed the app instead.
   local ok=0; codesign --verify --deep -R '=anchor apple generic and certificate leaf[subject.OU] = "DJ6XS33FX8"' "$TMP/fc/FilmCraft.app" 2>/dev/null && ditto "$TMP/fc/FilmCraft.app" "$1/FilmCraft.app" || ok=1
   hdiutil detach -quiet "$TMP/fc"; return $ok
+}
+
+# Adds the "Mobilni 9/16" workspace to FilmCraft and opens it by default. Other workspaces stay,
+# and a workspace of that name that already exists is left as it is, with the user's own changes.
+layout() {
+  local file="${AUTO_RILS_FILMCRAFT_DATA:-$HOME/Library/Application Support/FilmCraft}/workspaces.json" r
+  if [[ -z "$AUTO_RILS_FILMCRAFT_DATA" ]] && pgrep -xq FilmCraft; then say_ "FilmCraft je otvoren, pa raspored nije dodat. Zatvori ga i pokreni komandu ponovo."; return 0; fi
+  mkdir -p "${file:h}"
+  r="$(osascript -l JavaScript - "$1" "$file" 2>/dev/null <<'JS'
+ObjC.import("Foundation")
+function run([from, to]) {
+  const read = p => { const s = $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null); return s.isNil() ? null : s.js }
+  const add = JSON.parse(read(from)), old = read(to), all = old === null ? {} : JSON.parse(old)
+  if (!Array.isArray(all.saved)) all.saved = []
+  if (all.saved.some(w => w.name === add.name)) return "ima"
+  all.saved.push(add); all.current = add.name
+  return $(JSON.stringify(all, null, 2)).writeToFileAtomicallyEncodingError(to, true, $.NSUTF8StringEncoding, null) ? "dodat" : "greska"
+}
+JS
+)" || return 1
+  case "$r" in dodat) say_ "Dodat raspored „Mobilni 9/16“ u FilmCraft.";; ima) say_ "Raspored „Mobilni 9/16“ već postoji u FilmCraft-u.";; *) return 1;; esac
 }
 main "$@"

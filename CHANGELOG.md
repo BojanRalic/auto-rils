@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.5.0] - 2026-12-23
+- Komanda za instalaciju dodaje u FilmCraft raspored „Mobilni 9/16“ i postavlja ga kao početni. Postojeći rasporedi ostaju.
+- Instalacija ispisuje da li je FilmCraft već tu ili ga dodaje.
+- Tutorijal ima nov korak: kako izgleda rils u FilmCraft-u.
+
 ## [0.4.0] - 2026-12-23
 - Novi rils: upišeš ime, a program pravi folder sa svim podfolderima i otvara ga.
 - Mesto za nove foldere se bira jednom i pamti.
