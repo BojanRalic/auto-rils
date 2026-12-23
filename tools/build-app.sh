@@ -3,14 +3,14 @@
 # Usage: tools/build-app.sh [version]
 set -euo pipefail
 ROOT="${0:A:h:h}"; cd "$ROOT"; VERSION="${1:-$(sed -n 's/^## \[\([0-9.]*\)\].*/\1/p' CHANGELOG.md | head -1)}"
-[[ -x vendor/whisper-cli ]] || tools/build-whisper.sh
+[[ -x vendor/whisper-cli && -x vendor/whisper-vad-speech-segments ]] || tools/build-whisper.sh
 [[ -d vendor/models ]] || tools/build-models.sh
 [[ -x vendor/filmcraft-cli ]] || cp ~/.local/bin/filmcraft-cli vendor/filmcraft-cli
 swift build -c release -j 4 --product AutoRilsApp
 APP="build/Auto Rils.app"; rm -rf "$APP"; mkdir -p "$APP/Contents/"{MacOS,Resources/bin}
 cp .build/release/AutoRilsApp "$APP/Contents/MacOS/Auto Rils"; strip -Sx "$APP/Contents/MacOS/Auto Rils"
 lipo vendor/filmcraft-cli -thin arm64 -output "$APP/Contents/Resources/bin/filmcraft-cli"
-cp vendor/whisper-cli "$APP/Contents/Resources/bin/"
+cp vendor/whisper-cli vendor/whisper-vad-speech-segments vendor/ggml-silero-v6.2.0.bin "$APP/Contents/Resources/bin/"
 cp -Rc vendor/models "$APP/Contents/Resources/"
 cp tools/LICENSES.txt tools/filmcraft-layout.json install.sh "$APP/Contents/Resources/"
 mkdir "$APP/Contents/Resources/tutorijal"; cp TUTORIJAL.md docs/tutorijal/*.png "$APP/Contents/Resources/tutorijal/"
@@ -32,5 +32,5 @@ cat > "$APP/Contents/Info.plist" <<P
 </dict></plist>
 P
 ID="${SIGN_ID:--}"
-for b in "$APP/Contents/Resources/bin/"*(.) "$APP"; do codesign --force --options runtime --timestamp=none -s "$ID" "$b"; done
+for b in "$APP/Contents/Resources/bin/"*(.x) "$APP"; do codesign --force --options runtime --timestamp=none -s "$ID" "$b"; done
 codesign --verify --deep --strict "$APP"; du -sh "$APP"; echo "$VERSION"

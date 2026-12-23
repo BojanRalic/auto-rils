@@ -1,6 +1,7 @@
 Auto Rils includes these programs, unchanged:
 - FilmCraft command-line tool, Apache License 2.0, https://github.com/storytold/filmcraft
 - whisper.cpp, MIT License, https://github.com/ggml-org/whisper.cpp
+- Silero VAD model, MIT License, https://github.com/snakers4/silero-vad
 Speech models inside the app:
 - English: OpenAI Whisper small.en, MIT License, https://huggingface.co/ggerganov/whisper.cpp
 - Serbian: whisper-small-sr-distill-v3 by rawmind, https://huggingface.co/rawmind/whisper-small-sr-distill-v3

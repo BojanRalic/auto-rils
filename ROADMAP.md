@@ -65,4 +65,6 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 ## Faza 10: mali modeli za govor (0.8.0, 23.12.2026)
 
 - [x] Modeli za srpski i engleski u programu, veliki po izboru
+- [x] Govor se prepoznaje deo po deo, bez tišine i muzike (0.8.1)
+- [x] Preuzimanje velikog modela nastavlja posle prekida (0.8.1)
 - [ ] Proba malog srpskog modela na pravom snimku sa telefona, uz muziku i buku

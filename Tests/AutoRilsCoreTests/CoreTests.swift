@@ -33,6 +33,18 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(SpeechModel.pick("en", large: true), .large)
     }
 
+    func testSpeechIsRecognisedInParts() {
+        let found = Transcriber.spoken("\nDetected 3 speech segments:\nSpeech segment 0: start = 285.00, end = 1433.00\nSpeech segment 1: start = 1463.00, end = 1606.00\nSpeech segment 2: start = 2176.00, end = 2707.00\n")
+        XCTAssertEqual(found, [2.85...14.33, 14.63...16.06, 21.76...27.07])
+        let p = Transcriber.air(Transcriber.parts(found), duration: 27.17)
+        XCTAssertEqual(p.count, 2) // a breath does not split, a pause does
+        XCTAssertEqual(p[0].lowerBound, 2.6, accuracy: 0.001); XCTAssertEqual(p[0].upperBound, 16.31, accuracy: 0.001)
+        XCTAssertEqual(p[1].upperBound, 27.17, accuracy: 0.001) // never past the end of the recording
+        XCTAssertEqual(Transcriber.parts([1...20, 20.3...35]).count, 2) // whisper hears at most 30 s at once
+        XCTAssertEqual(Transcriber.parts([1...1.4, 3...8]).count, 1) // one short word stays with its sentence
+        XCTAssertTrue(Transcriber.parts([]).isEmpty)
+    }
+
     func testTempoAndBeatPositions() {
         let b = Self.beats
         XCTAssertEqual(b.bpm, 120, accuracy: 2)

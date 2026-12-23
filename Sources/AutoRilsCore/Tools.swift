@@ -6,7 +6,7 @@ public enum Tools {
         let options = [Bundle.main.resourceURL?.appendingPathComponent("bin/\(name)"),
                        URL(fileURLWithPath: "vendor/\(name)"), // when run from the source folder
                        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/\(name)")]
-        for u in options.compactMap({ $0 }) where FileManager.default.isExecutableFile(atPath: u.path) { return u }
+        for u in options.compactMap({ $0 }) where FileManager.default.isReadableFile(atPath: u.path) { return u }
         throw RilsError("Nedostaje pomoćni program \(name). Ponovo instaliraj Auto Rils.")
     }
 }
@@ -35,58 +35,90 @@ public struct SpeechModel: Equatable {
     }
     public var installed: Bool { (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) == size }
     public static func deleteLarge() throws { try FileManager.default.removeItem(at: large.url) }
+    /// Goes on where a broken connection, or quitting the app, stopped the last attempt.
     public static func downloadLarge(progress: @escaping (Double) -> Void) async throws {
-        final class Watch: NSObject, URLSessionDownloadDelegate {
-            let report: (Double) -> Void
-            init(_ r: @escaping (Double) -> Void) { report = r }
-            func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo l: URL) {}
-            func urlSession(_ s: URLSession, downloadTask: URLSessionDownloadTask, didWriteData: Int64, totalBytesWritten t: Int64, totalBytesExpectedToWrite e: Int64) {
-                report(Double(t) / Double(max(e, 1)))
-            }
-        }
-        let (tmp, resp) = try await URLSession.shared.download(from: source, delegate: Watch(progress))
-        guard (resp as? HTTPURLResponse)?.statusCode == 200,
-              (try? FileManager.default.attributesOfItem(atPath: tmp.path)[.size] as? Int64) == large.size else {
-            throw RilsError("Model za govor nije preuzet do kraja. Proveri internet i pokušaj ponovo.")
-        }
-        let url = large.url
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        _ = try? FileManager.default.removeItem(at: url)
-        try FileManager.default.moveItem(at: tmp, to: url)
+        try await Download.fetch(source, to: large.url, size: large.size, sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", progress: progress)
     }
 }
 
 public enum Transcriber {
+    static func run(_ tool: String, _ args: [String]) async throws -> String? {
+        let p = Process(), out = Pipe()
+        p.executableURL = try Tools.find(tool); p.arguments = args
+        p.standardOutput = out; p.standardError = FileHandle.nullDevice
+        try p.run()
+        let d = await withTaskCancellationHandler {
+            await Task.detached { let d = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit(); return d }.value
+        } onCancel: { p.terminate() }
+        try Task.checkCancellation()
+        return p.terminationStatus == 0 ? String(decoding: d, as: UTF8.self) : nil
+    }
+
+    /// Joins what the voice detector found into parts that are recognised one by one. Several sentences with pauses
+    /// between them in one go made the Serbian model skip whole sentences, and silence made it invent words.
+    static func parts(_ speech: [ClosedRange<Double>]) -> [ClosedRange<Double>] {
+        var out: [ClosedRange<Double>] = []
+        for s in speech {
+            if let l = out.last {
+                let gap = s.lowerBound - l.upperBound, short = min(s.upperBound - s.lowerBound, l.upperBound - l.lowerBound) < 1.5
+                if gap < (short ? 2 : 0.8), s.upperBound - l.lowerBound <= 28 { out[out.count - 1] = l.lowerBound...s.upperBound; continue }
+            }
+            out.append(s)
+        }
+        return out
+    }
+    /// A little air around each part, never reaching into its neighbour.
+    static func air(_ parts: [ClosedRange<Double>], duration: Double) -> [ClosedRange<Double>] {
+        parts.enumerated().map { i, p in
+            let before = i > 0 ? (p.lowerBound - parts[i - 1].upperBound) / 2 : p.lowerBound
+            let after = i + 1 < parts.count ? (parts[i + 1].lowerBound - p.upperBound) / 2 : max(0, duration - p.upperBound)
+            return p.lowerBound - min(0.25, before)...p.upperBound + min(0.25, after)
+        }
+    }
+    /// Reads lines such as "Speech segment 0: start = 285.00, end = 1433.00", in hundredths of a second.
+    static func spoken(_ text: String) -> [ClosedRange<Double>] {
+        text.split(separator: "\n").compactMap { l in
+            let n = l.split(whereSeparator: { !"0123456789.".contains($0) }).compactMap { Double($0) }
+            return l.hasPrefix("Speech segment") && n.count == 3 && n[1] < n[2] ? n[1] / 100...n[2] / 100 : nil
+        }
+    }
+
     public static func transcribe(_ files: [(name: String, load: () throws -> [Float])], settings: ReelSettings, progress: @escaping (String) -> Void) async throws -> [Word] {
-        let model = SpeechModel.pick(settings.language)
+        let model = SpeechModel.pick(settings.language), rate = 16000.0
         guard model.installed else { throw RilsError("Nedostaje model za govor. Ponovo instaliraj Auto Rils.") }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("auto-rils-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
+        var hint = settings.language == "sr" ? "Dobar dan, ovo je srpski tekst, latinicom. Gde je lepo vreme? Čaj, šuma, đak, ćuprija, život."
+                                             : "Hello. This is a clear English text. It has short sentences. Each one ends with a full stop."
+        if !settings.glossary.isEmpty { hint += " " + settings.glossary.joined(separator: ", ") + "." }
         var all: [Word] = []
         for (i, f) in files.enumerated() {
             try Task.checkCancellation()
             progress("Slušam \(f.name)")
-            let pcm = try f.load()
-            let wav = tmp.appendingPathComponent("\(i).wav"), out = tmp.appendingPathComponent("\(i)")
+            let pcm = try f.load(), wav = tmp.appendingPathComponent("\(i).wav"), failed = RilsError("Prepoznavanje govora nije uspelo za \(f.name).")
             try AudioAnalysis.writeWav16k(pcm, to: wav)
-            var hint = settings.language == "sr" ? "Dobar dan, ovo je srpski tekst, latinicom. Gde je lepo vreme? Čaj, šuma, đak, ćuprija, život."
-                                                 : "Hello. This is a clear English text. It has short sentences. Each one ends with a full stop."
-            if !settings.glossary.isEmpty { hint += " " + settings.glossary.joined(separator: ", ") + "." }
-            let p = Process()
-            p.executableURL = try Tools.find("whisper-cli")
-            p.arguments = ["-m", model.url.path, "-f", wav.path, "-l", settings.language, "-ojf", "-of", out.path,
-                           "-ml", "1", "-sow", "-dtw", model.dtw, "-nfa", "-np", "--prompt", hint]
-            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-            try p.run()
-            await withTaskCancellationHandler { await Task.detached { p.waitUntilExit() }.value } onCancel: { p.terminate() }
-            try Task.checkCancellation()
-            guard p.terminationStatus == 0, let d = try? Data(contentsOf: out.appendingPathExtension("json")) else {
-                throw RilsError("Prepoznavanje govora nije uspelo za \(f.name).")
+            guard let found = try await run("whisper-vad-speech-segments", ["-vm", Tools.find("ggml-silero-v6.2.0.bin").path, "-vmsd", "28", "-np", "-f", wav.path]) else { throw failed }
+            let speech = parts(spoken(found)), parts = air(speech, duration: Double(pcm.count) / rate), quiet = AudioAnalysis.silences(pcm, rate: rate)
+            guard !parts.isEmpty else { continue }
+            var args = ["-m", model.url.path, "-l", settings.language, "-ojf", "-ml", "1", "-sow", "-dtw", model.dtw, "-nfa", "-np", "--prompt", hint]
+            for (k, p) in parts.enumerated() {
+                let u = tmp.appendingPathComponent("\(i)-\(k)")
+                try AudioAnalysis.writeWav16k(Array(pcm[min(pcm.count, Int(p.lowerBound * rate))..<min(pcm.count, Int(p.upperBound * rate))]), to: u.appendingPathExtension("wav"))
+                args += ["-f", u.appendingPathExtension("wav").path, "-of", u.path]
             }
-            all += try parse(d, file: i, silences: AudioAnalysis.silences(pcm, rate: 16000), duration: Double(pcm.count) / 16000,
-                             glossary: settings.glossary)
+            guard try await run("whisper-cli", args) != nil else { throw failed }
+            for (k, p) in parts.enumerated() {
+                guard let d = try? Data(contentsOf: tmp.appendingPathComponent("\(i)-\(k).json")) else { throw failed }
+                let from = p.lowerBound, inside = quiet.filter { $0.overlaps(p) }.map { $0.clamped(to: p) }
+                var words = try parse(d, file: i, silences: inside.map { $0.lowerBound - from...$0.upperBound - from }, duration: p.upperBound - from, glossary: settings.glossary)
+                    .map { var w = $0; w.start += from; w.end += from; return w }
+                // whisper places the first word up to 0.4 s late, which would clip the start of the voice
+                if let w = words.first, w.start > speech[k].lowerBound { words[0].start = speech[k].lowerBound }
+                all += words
+            }
         }
+        guard !all.isEmpty else { throw RilsError("Ne čujem govor. Ako u snimku niko ne priča, prebaci ga u folder kadrovi.") }
         SpeechEditor.suggest(&all, language: settings.language)
         return all
     }

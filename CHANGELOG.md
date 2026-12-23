@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.1] - 2026-12-23
+- Ispravljeno: kad se na srpskom priča sa dužim pauzama, program je preskakao cele rečenice. Sada prvo nađe gde neko govori, pa svaku celinu prepoznaje zasebno. Na probnom snimku sa pet rečenica broj pogrešnih reči pao je sa 59 na 16 od 101.
+- U tišini, šumu i muzici program više ne upisuje izmišljene reči. Ako u snimku niko ne priča, to jasno napiše.
+- Početak prve reči se više ne odseca.
+- Preuzimanje velikog modela nastavlja tamo gde je stalo, i kad veza pukne i kad se program zatvori.
+
 ## [0.8.0] - 2026-12-23
 - Modeli za govor su u programu. Prepoznavanje radi odmah posle instalacije, bez dodatnog preuzimanja.
 - Srpski i engleski imaju svaki svoj mali model od 190 MB. Rade oko tri puta brže od velikog.
