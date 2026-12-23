@@ -1,0 +1,59 @@
+#!/bin/zsh
+# Installs or updates Auto Rils:
+#   curl -fsSL https://raw.githubusercontent.com/BojanRalic/auto-rils/main/install.sh | zsh
+# The app runs the same script to update itself: install.sh --dest <folder> --wait <pid>
+# Everything sits in a function, so a half-downloaded script does nothing.
+main() {
+  emulate -L zsh; setopt err_return pipe_fail
+  local base="${AUTO_RILS_BASE:-https://github.com/BojanRalic/auto-rils/releases/latest/download}" dest="" pid=""
+  while (( $# )); do case "$1" in --dest) dest="$2"; shift 2;; --wait) pid="$2"; shift 2;; *) fail "Nepoznata opcija: $1"; return 1;; esac; done
+
+  [[ "$(uname -s)" == Darwin && "$(sysctl -n hw.optional.arm64 2>/dev/null)" == 1 ]] || { fail "Auto Rils radi samo na Mac računaru sa Apple čipom (M1 ili noviji)."; return 1 }
+  local os="$(sw_vers -productVersion)"; (( ${os%%.*} >= 14 )) || { fail "Potreban je macOS 14 ili noviji. Ovaj Mac ima $os."; return 1 }
+  if [[ -z "$pid" ]] && pgrep -xq "Auto Rils"; then fail "Auto Rils je otvoren. Zatvori ga (Command + Q) i pokreni komandu ponovo."; return 1; fi
+  if [[ -z "$dest" ]]; then dest=/Applications; [[ -w "$dest" ]] || { dest="$HOME/Applications"; mkdir -p "$dest" }; fi
+  [[ -w "$dest" ]] || { fail "Nemam dozvolu da pišem u folder $dest."; return 1 }
+
+  TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+  say_ "Preuzimam Auto Rils (oko 50 MB)"
+  get "$base/Auto-Rils.zip" "$TMP/Auto-Rils.zip" && get "$base/Auto-Rils.zip.sha256" "$TMP/sum" || { fail "Preuzimanje nije uspelo. Proveri internet i pokušaj ponovo."; return 1 }
+  check "$TMP/Auto-Rils.zip" "$(cut -d' ' -f1 "$TMP/sum")" || { fail "Preuzeti fajl nije ispravan. Pokušaj ponovo."; return 1 }
+  ditto -x -k "$TMP/Auto-Rils.zip" "$TMP/new"
+  local new="$TMP/new/Auto Rils.app" app="$dest/Auto Rils.app"
+  codesign --verify --deep --strict "$new" 2>/dev/null || { fail "Preuzeti program je oštećen. Pokušaj ponovo."; return 1 }
+
+  if [[ -n "$pid" ]]; then
+    print -r -- "SPREMNO"          # the app quits when it reads this line
+    exec >/dev/null 2>&1           # its end of the pipe is about to close
+    local i; for i in {1..120}; do kill -0 "$pid" 2>/dev/null || break; sleep 0.25; done
+    if kill -0 "$pid" 2>/dev/null; then return 1; fi
+  fi
+
+  # The old version steps aside first and comes back if the copy fails.
+  if [[ -e "$app" ]]; then mv "$app" "$TMP/old.app"; fi
+  if ! ditto "$new" "$app"; then rm -rf "$app"; [[ -e "$TMP/old.app" ]] && mv "$TMP/old.app" "$app"; fail "Kopiranje u $dest nije uspelo."; return 1; fi
+
+  if [[ -z "$pid" ]]; then
+    filmcraft "$dest" || say_ "FilmCraft nije instaliran. Preuzmi ga sa https://github.com/storytold/filmcraft/releases/latest"
+    say_ "Gotovo. Auto Rils je u folderu $dest i sada se otvara."
+  fi
+  [[ -n "$AUTO_RILS_NO_OPEN" ]] || open "$app"
+}
+say_() { print -r -- "• $*" }
+fail() { print -r -- "GREŠKA: $*" }
+get() { curl -fL --retry 2 --connect-timeout 20 $([[ -t 2 ]] && print -- --progress-bar || print -- -sS) -o "$2" "$1" }
+check() { [[ "$(shasum -a 256 "$1" | cut -d' ' -f1)" == "$2" ]] }
+
+# FilmCraft exports the finished video. This exact version was tried with Auto Rils; FilmCraft updates itself later.
+filmcraft() {
+  local v=0.21.1 sum=9863884af2e4cb3ef357d5ddd373f62c624d62f8fec9f31d09a136b243d533c3 a
+  for a in /Applications/FilmCraft.app "$HOME/Applications/FilmCraft.app"; do [[ -d "$a" ]] && return 0; done
+  say_ "Preuzimam FilmCraft $v (oko 130 MB), program u kome se rils čuva kao video"
+  get "https://github.com/storytold/filmcraft/releases/download/v$v/filmcraft-$v-macos-universal.dmg" "$TMP/fc.dmg" || return 1
+  check "$TMP/fc.dmg" "$sum" || return 1
+  mkdir -p "$TMP/fc"; hdiutil attach -quiet -nobrowse -readonly -mountpoint "$TMP/fc" "$TMP/fc.dmg" || return 1
+  # Finder marks on the disk image fail --strict, so this checks who signed the app instead.
+  local ok=0; codesign --verify --deep -R '=anchor apple generic and certificate leaf[subject.OU] = "DJ6XS33FX8"' "$TMP/fc/FilmCraft.app" 2>/dev/null && ditto "$TMP/fc/FilmCraft.app" "$1/FilmCraft.app" || ok=1
+  hdiutil detach -quiet "$TMP/fc"; return $ok
+}
+main "$@"

@@ -1,0 +1,44 @@
+# Roadmap
+
+Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-u sa Apple čipom.
+
+## Faza 1: radna verzija (0.1.0, 23.12.2026) ✓
+
+- [x] Čitanje foldera i podfoldera, isključivanje tamnih, mutnih, roze i duplih snimaka
+- [x] Prepoznavanje govora (srpski, engleski), ispravljanje teksta, sečenje pauza i poštapalica
+- [x] Pet nivoa ritma, rez na udarac ili kraj misli, najjači deo pesme
+- [x] Kadar prati izgovorenu reč i broj u imenu fajla
+- [x] Zone sa referentnih slika za govornika, titl, umetke, naslov i logo
+- [x] Balans belog, osvetljenje, stišavanje muzike, limiter
+- [x] Profili za srpski i engleski, više rilsova odjednom
+- [x] Otvaranje gotovog projekta u FilmCraft-u
+
+## Faza 2: provera na pravom materijalu
+
+- [ ] Po jedan pravi rils svakog tipa: priča u kameru, glas preko kadrova, samo muzika
+- [ ] Podešavanje pragova za mutno, tamno i balans belog prema tim snimcima
+- [ ] Instalacija na drugi Mac i proba od početka do kraja
+
+## Faza 3: brže doterivanje (0.2.0, 23.12.2026) ✓
+
+- [x] Brzi pregled rilsa u aplikaciji, pre FilmCraft-a
+- [x] Zamena jednog kadra klikom, bez promene ritma
+- [x] Umetak preko celog ekrana dok se priča u kameru
+- [x] Blago uvećanje na spojevima u govoru, da se rez manje vidi
+- [x] Spajanje odvojeno snimljenog mikrofona sa snimkom kamere
+
+## Faza 4: više automatike (0.2.0, 23.12.2026) ✓
+
+- [x] Tri varijante istog rilsa sa drugim početkom ili ritmom
+- [x] Predlog naslovne slike
+- [x] Šabloni: putopis, saveti, pre i posle, ponuda, izjava klijenta
+- [x] Pamćenje iskorišćenih kadrova, da se ne ponavljaju u susednim rilsovima
+- [x] Diskretni zvučni efekti i završni kadar po profilu
+- [x] Nacrt opisa objave
+- [x] „Napravi sve“ bez čekanja na pregled teksta, za rad preko noći
+
+## Faza 5: instalacija i učenje (0.3.0, 23.12.2026) ✓
+
+- [x] Instalacija jednom komandom
+- [x] Provera nove verzije i ažuriranje iz programa
+- [x] Tutorijal u programu i na GitHub-u

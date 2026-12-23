@@ -1,0 +1,91 @@
+# Auto Rils
+
+Aplikacija za Mac koja od foldera sa snimcima, slikama, glasom i muzikom slaže rils (1080×1920, 30 sličica u sekundi) kao FilmCraft projekat. Projekat pregledaš, doteraš i izvezeš u FilmCraft-u. Sve radi na tvom računaru. Internet je potreban samo za instalaciju, ažuriranje i jedno preuzimanje modela za govor (570 MB).
+
+![Gotov rils u programu](docs/tutorijal/6-pregled.png)
+
+## Instalacija
+
+Otvori **Terminal** (Command + razmak, pa ukucaj Terminal), nalepi ovu komandu i pritisni Enter:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/BojanRalic/auto-rils/main/install.sh | zsh
+```
+
+Komanda preuzima Auto Rils sa ove strane, proverava da je fajl ispravan i stavlja program u folder Applications. Ako nemaš [FilmCraft](https://github.com/storytold/filmcraft), instalira i njega sa njegove zvanične strane. Na kraju otvara Auto Rils sa tutorijalom.
+
+Potreban je Mac sa Apple čipom (M1 ili noviji) i macOS 14 ili noviji.
+
+### Nova verzija
+
+Dole levo u programu klikni **Proveri novu**. Ako postoji novija verzija, klikni **Ažuriraj**. Program se zatvori, zameni i sam ponovo otvori. Rilsovi, profili i podešavanja ostaju. Ista komanda iz Terminala takođe ažurira program.
+
+Program se javlja na internet samo kada tražiš proveru verzije ili preuzimanje. Automatska provera pri pokretanju uključuje se u podešavanjima (Command + zarez).
+
+## Tutorijal
+
+**[Kako se pravi rils, korak po korak](TUTORIJAL.md)**, sa slikama.
+
+## Kako se koristi
+
+1. Napravi folder za rils. Podfolderi su opcioni, a dugme „Napravi podfoldere“ ih pravi umesto tebe:
+
+   | Podfolder | Šta ide unutra |
+   |---|---|
+   | `glas` | snimljen glas (wav, mp3, m4a) |
+   | `muzika` | pesma |
+   | `kamera` | snimci na kojima neko priča u kameru |
+   | `kadrovi` | svi ostali snimci i slike |
+   | `logo` | logo, najbolje PNG sa providnom pozadinom |
+   | `pre`, `posle` | snimci za šablon „Pre i posle“ |
+
+   Snimci i slike van podfoldera računaju se kao kadrovi.
+2. Prevuci folder u aplikaciju i izaberi profil.
+3. Ako ima govora, klikni „Prepoznaj govor“, pročitaj tekst, ispravi ga i iseci poštapalice.
+4. Izaberi ritam (ili šablon) i klikni „Napravi rils“. „Napravi tri verzije“ daje tri različita početka i ritma.
+5. Pogledaj brzi pregled. Klik na kadar ga menja drugim, a „Napravi novu verziju“ primenjuje izmene.
+6. Klikni „Otvori u FilmCraft-u“ i izvezi.
+
+Uz rils dobijaš tri naslovne slike i nacrt opisa objave. Ako prevučeš folder u kome je više rils foldera, dodaju se svi. „Napravi sve“ ih pravi redom.
+
+Rezultat je u podfolderu `auto-rils`: projekti, `naslovne` i `pregledi`. Fajlovi u `pregledi` su mali i nisu za objavu. Svako pravljenje daje novu verziju (`ime-v1.fcproj`, `ime-v2.fcproj`), a stare ostaju. Originalni snimci se nikad ne menjaju.
+
+### Imena fajlova pomažu
+
+- `01 plaza.mp4`, `02 most.mp4`: brojevi od 1 do 999 na početku određuju redosled.
+- `more.mp4`: kadar se pojavi kada se u govoru pomene more. Padeži se prepoznaju.
+
+### Odvojen mikrofon
+
+Snimak mikrofona stavi u `glas`, a snimak kamere u `kamera`. Program ih sam poravna i koristi zvuk mikrofona. Ako se ne poklapaju, ostaje zvuk kamere i piše upozorenje.
+
+### Izvoz iz FilmCraft-a
+
+Otvori **Export** i klikni plavo dugme **Export**. Početna podešavanja daju 1080×1920, 30 sličica u sekundi i oko 12 Mbps, što odgovara svim mrežama. Preset „Instagram Reels“ ima 8 Mbps i na vodi i sitnoj teksturi ume da pulsira.
+
+## Pravila koja program poštuje
+
+- Tekst, umeci i logo nikad ne ulaze u crvenu zonu: 150 px levo i desno, 210 px gore, 320 px dole.
+- Kad se priča u kameru, oči idu u zonu od 617 do 718 px, titl u „space on screen“ (980 do 1122 px), a umeci u donji okvir. Uvećanje je najviše 120 %.
+- Kad se ne priča u kameru, titl ide u donji okvir (1157 do 1586 px).
+- Glas je uvek glasniji od muzike. Vrh zvuka ne prelazi -1 dB.
+- Balans belog je blag, pa zalazak sunca i neon zadržavaju atmosferu.
+- Snimci se nikad ne ubrzavaju i ne usporavaju.
+- Rils ne može biti duži od 180 s.
+- Poštapalice i ponavljanja program samo predlaže. Seče ih tek kad potvrdiš.
+
+## Za razvoj
+
+- `Sources/AutoRilsCore`: analiza, prepoznavanje govora, plan i slaganje u FilmCraft-u
+- `Sources/AutoRilsApp`: prozor (SwiftUI)
+- `Sources/auto-rils-cli`: isto to iz terminala, za probe
+- `swift test`: testovi
+- `tools/build-app.sh`: pravi `build/Auto Rils.app` sa svim pomoćnim programima unutra
+- `tools/package.sh`: pakuje aplikaciju za GitHub Release u `dist/`
+- `install.sh`: instalacija i ažuriranje, isti skript koristi i sama aplikacija
+- `TUTORIJAL.md`: tekst tutorijala, prikazuje ga i aplikacija
+- `tools/build-whisper.sh`: prevodi whisper.cpp u samostalan program
+
+FilmCraft komande su proverene na verziji 0.20.1, koja je ugrađena u aplikaciju. Pre prelaska na noviju pusti probu na sva tri tipa rilsa. Izvoz je proveren i u FilmCraft-u 0.21.1.
+
+Licence ugrađenih programa su u [tools/LICENSES.txt](tools/LICENSES.txt).

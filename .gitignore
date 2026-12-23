@@ -1,0 +1,7 @@
+.build/
+build/
+vendor/
+.DS_Store
+dist
+# private working notes
+TODO.md

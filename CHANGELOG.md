@@ -1,0 +1,36 @@
+# Changelog
+
+## [0.3.0] - 2026-12-23
+- Instalacija jednom komandom u Terminalu. Ako FilmCraft nedostaje, instalira se i on.
+- Provera nove verzije iz programa i ažuriranje jednim klikom. Provera pri pokretanju je isključena dok je ne uključiš.
+- Tutorijal u programu, korak po korak, u posebnom prozoru pored aplikacije.
+- Početni profili se zovu Srpski i Engleski. Postojeći profili ostaju kakvi jesu.
+- Posle pravljenja prozor skoči na gotov rils.
+
+## [0.2.0] - 2026-12-23
+- Brzi pregled rilsa u aplikaciji, sa automatskom kontrolom crnih kadrova, trajanja i glasnoće.
+- Zamena jednog kadra klikom. Ostali kadrovi i ritam ostaju isti.
+- Tri verzije istog rilsa: A po izboru, B brža sa drugim početkom, C sa trećim početkom.
+- Predlog tri naslovne slike, sa tekstom po želji.
+- Nacrt opisa objave sa hashtag-ovima, spreman za kopiranje.
+- Šabloni: putopis, saveti, pre i posle, ponuda, izjava klijenta.
+- Umeci u donjem okviru, preko celog ekrana ili naizmenično.
+- Blago uvećanje na spojevima u govoru, tihi zvučni efekti i završni kadar sa pozivom.
+- Odvojeno snimljen mikrofon se sam poravnava sa snimkom kamere.
+- Program pamti snimke iz poslednjih pet rilsova i daje prednost drugima.
+- „Napravi sve“ može da radi bez čekanja na pregled teksta. Mac tada ne ide na spavanje.
+- Folder u kome je više rils foldera dodaje sve odjednom.
+- Font, boja teksta i boja detalja biraju se za svaki rils.
+- Izbor za pesmu: u videu ili dodata u Instagramu.
+- FilmCraft se otvara tek na dugme.
+- Nova ikonica.
+
+## [0.1.0] - 2026-12-23
+- Prva verzija: aplikacija za Mac koja od foldera sa materijalom pravi FilmCraft projekat za rils 1080×1920, 30 sličica u sekundi.
+- Prepoznavanje govora na srpskom i engleskom, bez interneta posle prvog preuzimanja modela.
+- Skraćivanje pauza, predlozi za poštapalice i ponavljanja, ispravljanje teksta pre montaže.
+- Titl u dva stila, u zoni „space on screen“ kad se priča u kameru, inače u donjem okviru.
+- Kadrovi u ritmu muzike ili govora, pet nivoa ritma i najjači deo pesme.
+- Muzika se stišava pod glasom, a limiter čuva vrh zvuka na -1 dB.
+- Blag automatski balans belog i ujednačavanje osvetljenja.
+- Dva profila, za srpski i engleski. Više rilsova odjednom.
