@@ -15,8 +15,6 @@ Klikni **Novi rils** ili znak **+** gore desno.
 
 Mesto na kome se prave folderi menjaš dugmetom **Promeni**. Dovoljno je jednom, program ga pamti.
 
-Samo prvi put: ako gore piše **Preuzmi model**, klikni na to i sačekaj. To je deo koji razume govor. Preuzima se jednom.
-
 ## 2. Ubaci snimke u foldere
 
 ![Šta ide u koji folder](docs/tutorijal/2-folderi.png)

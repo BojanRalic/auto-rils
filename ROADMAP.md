@@ -61,3 +61,8 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 
 - [x] Program, prepoznavanje govora i instalacija rade od macOS 13.3
 - [ ] Proba na pravom Mac-u sa macOS 13: prozor, prepoznavanje govora, jedan ceo rils
+
+## Faza 10: mali modeli za govor (0.8.0, 23.12.2026)
+
+- [x] Modeli za srpski i engleski u programu, veliki po izboru
+- [ ] Proba malog srpskog modela na pravom snimku sa telefona, uz muziku i buku

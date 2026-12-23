@@ -17,12 +17,12 @@ main() {
 
   TMP="$(mktemp -d)"; SWAP=""; FRESH=""; trap cleanup EXIT; trap 'cleanup; exit 130' INT TERM HUP
   # Downloads left by an attempt that was cut off more than a day ago.
-  local d; for d in "${TMP:h}"/tmp.*/Auto-Rils.zip(Nm+0); do rm -rf "${d:h}"; done
-  say_ "Preuzimam Auto Rils (oko 50 MB)"
-  get "$base/Auto-Rils.zip" "$TMP/Auto-Rils.zip" && get "$base/Auto-Rils.zip.sha256" "$TMP/sum" || { fail "Preuzimanje nije uspelo. Proveri internet i pokušaj ponovo."; return 1 }
-  check "$TMP/Auto-Rils.zip" "$(cut -d' ' -f1 "$TMP/sum")" || { fail "Preuzeti fajl nije ispravan. Pokušaj ponovo."; return 1 }
-  ditto -x -k "$TMP/Auto-Rils.zip" "$TMP/new"
+  local d; for d in "${TMP:h}"/tmp.*/Auto-Rils*.zip(Nm+0); do rm -rf "${d:h}"; done
   local new="$TMP/new/Auto Rils.app" app="$dest/Auto Rils.app"
+  if ! update; then
+    say_ "Preuzimam Auto Rils sa modelima za govor (oko 400 MB)"
+    fetch Auto-Rils || { fail "Preuzimanje nije uspelo. Proveri internet i pokušaj ponovo."; return 1 }
+  fi
   codesign --verify --deep --strict "$new" 2>/dev/null || { fail "Preuzeti program je oštećen. Pokušaj ponovo."; return 1 }
 
   if [[ -n "$pid" ]]; then
@@ -55,7 +55,21 @@ cleanup() {
 }
 say_() { print -r -- "• $*" }
 fail() { print -r -- "GREŠKA: $*" }
-get() { curl -fL --retry 2 --connect-timeout 20 $([[ -t 2 ]] && print -- --progress-bar || print -- -sS) -o "$2" "$1" }
+# Continues where a broken connection stopped, up to ten times.
+get() {
+  local i r; for i in {1..10}; do
+    curl -fL -C - --connect-timeout 20 --speed-limit 1000 --speed-time 30 $([[ -t 2 ]] && print -- --progress-bar || print -- -sS) -o "$2" "$1" && return 0 || r=$?
+    [[ $r == 22 ]] && return 1; sleep 2 # 22: the server has no such file
+  done; return 1
+}
+# Downloads and unpacks one zip of the release.
+fetch() { rm -rf "$TMP/new"; get "$base/$1.zip" "$TMP/$1.zip" && get "$base/$1.zip.sha256" "$TMP/$1.sum" && check "$TMP/$1.zip" "$(cut -d' ' -f1 "$TMP/$1.sum")" && ditto -x -k "$TMP/$1.zip" "$TMP/new" }
+# With a version that already carries the speech models only the rest is downloaded. Fails if the models have changed since.
+update() {
+  local models="$app/Contents/Resources/models"; [[ -d "$models" ]] || return 1
+  say_ "Preuzimam novu verziju (oko 50 MB)"
+  fetch Auto-Rils-bez-modela && { cp -Rc "$models" "$new/Contents/Resources/" 2>/dev/null || cp -R "$models" "$new/Contents/Resources/" } && codesign --verify --deep --strict "$new" 2>/dev/null
+}
 check() { [[ "$(shasum -a 256 "$1" | cut -d' ' -f1)" == "$2" ]] }
 
 # FilmCraft exports the finished video. This exact version was tried with Auto Rils; FilmCraft updates itself later.

@@ -38,18 +38,20 @@ struct ReelView: View {
 
 /// Shown only while something is missing on this Mac.
 struct Setup: View {
-    @EnvironmentObject var store: Store
     var body: some View {
         if FilmCraftApp.url == nil {
             Notice(icon: "exclamationmark.triangle", text: "FilmCraft nije instaliran. Projekat može da se napravi, a za pregled i izvoz je potreban FilmCraft.") {
                 Link("Preuzmi FilmCraft", destination: URL(string: "https://github.com/storytold/filmcraft/releases/latest")!)
             }
         }
-        if !store.modelReady {
-            Notice(icon: "waveform", text: "Za prepoznavanje govora potreban je model od 570 MB. Preuzima se jednom, a posle radi bez interneta.") {
-                if let d = store.download { ProgressView(value: d).frame(width: 140) } else { Button("Preuzmi model") { store.downloadModel() } }
-            }
-        }
+    }
+}
+
+/// The optional large model: one click, then progress. Shown in the settings and under a Serbian text.
+struct LargeModelButton: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        if let d = store.download { ProgressView(value: d).frame(width: 140).accessibilityLabel("Preuzimam veliki model") } else { Button("Preuzmi (574 MB)") { store.downloadLarge() } }
     }
 }
 
@@ -200,10 +202,10 @@ struct SpeechSection: View {
                 Heading("Tekst", reel.needsTranscript ? "Program prvo sluša snimak i zapisuje tekst." : "Pročitaj i ispravi tekst. Tako će pisati u titlu.")
                 Spacer()
                 Picker("Jezik", selection: $reel.project.settings.language) { Text("Srpski").tag("sr"); Text("Engleski").tag("en") }.fixedSize()
-                if !reel.needsTranscript { Button("Prepoznaj ponovo") { reel.transcribe() }.disabled(reel.phase.busy || !store.modelReady).help("Zamenjuje tekst i tvoje ispravke") }
+                if !reel.needsTranscript { Button("Prepoznaj ponovo") { reel.transcribe() }.disabled(reel.phase.busy).help("Zamenjuje tekst i tvoje ispravke") }
             }
             if reel.needsTranscript {
-                Button { reel.transcribe() } label: { Label("Prepoznaj govor", systemImage: "waveform") }.controlSize(.large).disabled(reel.phase.busy || !store.modelReady)
+                Button { reel.transcribe() } label: { Label("Prepoznaj govor", systemImage: "waveform") }.controlSize(.large).disabled(reel.phase.busy)
             } else {
                 let s = reel.sentences
                 let hints = (reel.project.words ?? []).filter { $0.hint != nil && !$0.cut }.count
@@ -212,6 +214,9 @@ struct SpeechSection: View {
                 }
                 VStack(spacing: 0) { ForEach(s, id: \.first!.id) { SentenceRow(words: $0, reel: reel); if $0.first!.id != s.last?.first?.id { Divider() } } }
                     .background(.quaternary.opacity(0.4), in: .rect(cornerRadius: 12))
+                if !store.hasLarge, reel.project.settings.language == "sr" {
+                    HStack { Text("Ima mnogo grešaka? Veliki model je tačniji za srpski. Preuzima se jednom, pa klikni „Prepoznaj ponovo“.").font(.callout).foregroundStyle(.secondary); Spacer(); LargeModelButton() }
+                }
             }
         }
     }

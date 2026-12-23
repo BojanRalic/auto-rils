@@ -191,8 +191,9 @@ enum FilmCraftApp {
     @Published var reels: [Reel] = []
     @Published var selection: UUID?
     @Published var profiles = AppFolders.loadProfiles() { didSet { try? AppFolders.saveProfiles(profiles) } }
-    @Published var modelReady = SpeechModel.installed
+    @Published private(set) var hasLarge = SpeechModel.large.installed
     @Published var download: Double?
+    @AppStorage(SpeechModel.largeKey) var useLarge = true
     @Published var message: String?
     @Published var naming = false           // the "Novi rils" sheet
     /// Where new reel folders go; stays the same until the user picks another place.
@@ -264,13 +265,18 @@ enum FilmCraftApp {
         if let i = profiles.firstIndex(where: { $0.name == r.project.profile }) { profiles[i].settings = s }
         else { profiles.append(Profile(name: r.project.profile, settings: s)) }
     }
-    func downloadModel() {
+    func downloadLarge() {
+        guard download == nil else { return }
         download = 0
         Task {
-            do { try await SpeechModel.download { v in Task { @MainActor in if self.download != nil { self.download = v } } }; modelReady = true }
+            do { try await SpeechModel.downloadLarge { v in Task { @MainActor in if self.download != nil { self.download = v } } }; hasLarge = true; useLarge = true }
             catch { message = error.localizedDescription }
             download = nil
         }
+    }
+    func deleteLarge() {
+        do { try SpeechModel.deleteLarge() } catch { message = "Model nije obrisan. Pokušaj ponovo." }
+        hasLarge = SpeechModel.large.installed
     }
     /// Reels with new speech stop after recognition so a person can check the text, unless the user chose not to wait.
     func makeAll() {
@@ -279,7 +285,7 @@ enum FilmCraftApp {
             func finish(_ t: Task<Void, Never>) async { await withTaskCancellationHandler { await t.value } onCancel: { t.cancel() } }
             for r in reels where !Task.isCancelled && !r.phase.busy {
                 var fresh = false
-                if r.needsTranscript { guard modelReady else { continue }; await finish(r.transcribe()); fresh = true }
+                if r.needsTranscript { await finish(r.transcribe()); fresh = true }
                 if !Task.isCancelled, r.canMake, r.changed, !fresh || skipReview { await finish(r.make()) }
             }
             batching = false

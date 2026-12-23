@@ -26,6 +26,13 @@ final class CoreTests: XCTestCase {
         return a
     }
 
+    func testEachLanguageHasItsSmallModel() {
+        XCTAssertEqual(SpeechModel.pick("sr", large: false), .serbian)
+        XCTAssertEqual(SpeechModel.pick("en", large: false), .english)
+        XCTAssertEqual(SpeechModel.pick("sr", large: true), .large)
+        XCTAssertEqual(SpeechModel.pick("en", large: true), .large)
+    }
+
     func testTempoAndBeatPositions() {
         let b = Self.beats
         XCTAssertEqual(b.bpm, 120, accuracy: 2)

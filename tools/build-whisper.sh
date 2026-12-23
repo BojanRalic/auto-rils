@@ -2,7 +2,7 @@
 # Builds a self-contained whisper-cli (static, Metal shaders embedded) for macOS 13.3+ (the matrix routines it uses arrived in 13.3).
 # Usage: tools/build-whisper.sh   -> vendor/whisper-cli
 set -euo pipefail
-ROOT="${0:A:h:h}"; TAG=v1.9.5; WORK="$(mktemp -d)"
+ROOT="${0:A:h:h}"; TAG=v1.9.6; WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 git -c advice.detachedHead=false clone -q --depth 1 --branch $TAG https://github.com/ggml-org/whisper.cpp "$WORK/src"
 CMAKE=(cmake); command -v cmake >/dev/null || CMAKE=(uvx cmake)

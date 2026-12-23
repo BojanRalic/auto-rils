@@ -1,4 +1,5 @@
 import SwiftUI
+import AutoRilsCore
 
 /// Light, dark or whatever the Mac uses. Set on the whole app, so sheets, menus and alerts follow too.
 enum Appearance: String, CaseIterable, Identifiable {
@@ -30,10 +31,19 @@ extension Color {
 /// What belongs to the whole app; profiles have their own tab.
 struct ProgramSettings: View {
     @EnvironmentObject var updater: Updater
+    @EnvironmentObject var store: Store
     var body: some View {
         Form {
             AppearancePicker().pickerStyle(.segmented)
             Toggle("Proveri novu verziju pri pokretanju", isOn: updater.$automatic).help("Program tada pita GitHub za broj najnovije verzije. Ništa drugo se ne šalje.")
-        }.formStyle(.grouped).frame(width: 540, height: 150)
+            Section("Prepoznavanje govora") {
+                if store.hasLarge {
+                    Toggle("Koristi veliki model", isOn: store.$useLarge).help("Tačniji je na srpskom, a radi oko tri puta sporije. Isključeno: rade mali modeli iz programa.")
+                    LabeledContent("Zauzima 574 MB") { Button("Obriši") { store.deleteLarge() }.help("Oslobađa mesto na disku. Rade mali modeli iz programa.") }
+                } else {
+                    LabeledContent("Veliki model, tačniji za srpski") { LargeModelButton() }
+                }
+            }
+        }.formStyle(.grouped).frame(width: 540, height: 260)
     }
 }

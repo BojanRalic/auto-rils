@@ -1,6 +1,6 @@
 # Auto Rils
 
-Aplikacija za Mac koja od foldera sa snimcima, slikama, glasom i muzikom slaže rils (1080×1920, 30 sličica u sekundi) kao FilmCraft projekat. Projekat pregledaš, doteraš i izvezeš u FilmCraft-u. Sve radi na tvom računaru. Internet je potreban samo za instalaciju, ažuriranje i jedno preuzimanje modela za govor (570 MB).
+Aplikacija za Mac koja od foldera sa snimcima, slikama, glasom i muzikom slaže rils (1080×1920, 30 sličica u sekundi) kao FilmCraft projekat. Projekat pregledaš, doteraš i izvezeš u FilmCraft-u. Sve radi na tvom računaru. Internet je potreban samo za instalaciju i ažuriranje.
 
 ![Gotov rils u programu](docs/tutorijal/6-pregled.png)
 
@@ -14,7 +14,7 @@ curl -fsSL https://raw.githubusercontent.com/BojanRalic/auto-rils/main/install.s
 
 Komanda radi sve redom:
 
-1. Preuzima Auto Rils sa ove strane, proverava da je fajl ispravan i stavlja program u folder Applications.
+1. Preuzima Auto Rils sa ove strane (oko 400 MB, zajedno sa modelima za govor), proverava da je fajl ispravan i stavlja program u folder Applications.
 2. Instalira [FilmCraft](https://github.com/storytold/filmcraft) sa njegove zvanične strane, ako ga nemaš.
 3. Dodaje u FilmCraft rasporede prozora „Mobilni 9/16“ i „Desktop 16/9“. Prvi je početni. Tvoji rasporedi ostaju. Ako je FilmCraft otvoren, zatvori ga pre komande.
 4. Otvara Auto Rils sa tutorijalom.
@@ -23,9 +23,13 @@ Potreban je Mac sa Apple čipom (M1 ili noviji) i macOS 13.3 (Ventura) ili novij
 
 ### Nova verzija
 
-Dole levo u programu klikni **Proveri novu**. Ako postoji novija verzija, klikni **Ažuriraj**. Program se zatvori, zameni i sam ponovo otvori. Rilsovi, profili i podešavanja ostaju. Ista komanda iz Terminala takođe ažurira program.
+Dole levo u programu klikni **Proveri novu**. Ako postoji novija verzija, klikni **Ažuriraj**. Program se zatvori, zameni i sam ponovo otvori. Rilsovi, profili i podešavanja ostaju. Ažuriranje sa verzije 0.8.0 na noviju preuzima oko 50 MB, jer modeli za govor ostaju na Mac-u. Ista komanda iz Terminala takođe ažurira program.
 
 Program se javlja na internet samo kada tražiš proveru verzije ili preuzimanje. Automatska provera pri pokretanju uključuje se u podešavanjima (Command + zarez).
+
+### Prepoznavanje govora
+
+Mali modeli za srpski i engleski su već u programu i rade bez interneta. Na probnim snimcima mali model za engleski je tačan kao veliki. Za srpski veliki greši nešto manje: oko 13 umesto 16 reči na 100. Veliki model (574 MB) preuzimaš jednim klikom, ispod prepoznatog teksta ili u podešavanjima (Command + zarez). Tu ga i isključuješ ili brišeš.
 
 ### Svetla i tamna verzija
 
@@ -94,6 +98,7 @@ Otvori **Export** i klikni plavo dugme **Export**. Početna podešavanja daju 10
 - `install.sh`: instalacija i ažuriranje, isti skript koristi i sama aplikacija
 - `TUTORIJAL.md`: tekst tutorijala, prikazuje ga i aplikacija
 - `tools/build-whisper.sh`: prevodi whisper.cpp u samostalan program
+- `tools/build-models.sh`: preuzima i sažima modele za govor koji idu u aplikaciju
 
 FilmCraft komande su proverene na verziji 0.20.1, koja je ugrađena u aplikaciju. Pre prelaska na noviju pusti probu na sva tri tipa rilsa. Izvoz je proveren i u FilmCraft-u 0.21.1.
 

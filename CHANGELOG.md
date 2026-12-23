@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0] - 2026-12-23
+- Modeli za govor su u programu. Prepoznavanje radi odmah posle instalacije, bez dodatnog preuzimanja.
+- Srpski i engleski imaju svaki svoj mali model od 190 MB. Rade oko tri puta brže od velikog.
+- Veliki model (574 MB) je po izboru. Preuzima se klikom ispod srpskog teksta ili u podešavanjima, gde se i briše. Ko ga već ima, nastavlja da ga koristi dok ga ne isključi ili obriše.
+- Instalacija preuzima oko 400 MB. Sledeća ažuriranja preuzimaju oko 50 MB, jer modeli ostaju na Mac-u.
+- Kad veza pukne, instalacija nastavlja preuzimanje tamo gde je stala.
+
 ## [0.7.0] - 2026-12-23
 - Program radi i na macOS 13 (Ventura), od verzije 13.3. Ranije je tražio macOS 14.
 - Prepoznavanje govora je prevedeno za macOS 13.3.

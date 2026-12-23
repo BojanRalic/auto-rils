@@ -11,16 +11,31 @@ public enum Tools {
     }
 }
 
-public enum SpeechModel {
-    public static let name = "ggml-large-v3-turbo-q5_0.bin"
-    static let size: Int64 = 574_041_195
-    static let source = URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin")!
-    public static var url: URL { AppFolders.support.appendingPathComponent("models/\(name)") }
-    public static var installed: Bool {
-        (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) == size
+/// Speech recognition runs on this Mac. The app carries a small model for each language; the large one is an optional download.
+public struct SpeechModel: Equatable {
+    public let id: String, size: Int64
+    let dtw: String // which whisper.cpp preset finds the word times
+    var bundled = true
+
+    public static let english = SpeechModel(id: "ggml-small.en-q5_1.bin", size: 190_098_681, dtw: "small.en")
+    public static let serbian = SpeechModel(id: "ggml-small-sr-distill-v3-q5_1.bin", size: 190_085_504, dtw: "small")
+    public static let large = SpeechModel(id: "ggml-large-v3-turbo-q5_0.bin", size: 574_041_195, dtw: "large.v3.turbo", bundled: false)
+    static let source = URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin")!
+
+    public static let largeKey = "largeSpeechModel"
+    /// Used once it is downloaded, until the user switches it off.
+    static var useLarge: Bool { large.installed && UserDefaults.standard.object(forKey: largeKey) as? Bool ?? true }
+    static func pick(_ language: String, large useLarge: Bool = useLarge) -> SpeechModel { useLarge ? large : language == "en" ? english : serbian }
+
+    var url: URL {
+        guard bundled else { return AppFolders.support.appendingPathComponent("models/\(id)") }
+        let inside = Bundle.main.resourceURL?.appendingPathComponent("models/\(id)")
+        if let inside, FileManager.default.fileExists(atPath: inside.path) { return inside }
+        return URL(fileURLWithPath: "vendor/models/\(id)") // when run from the source folder
     }
-    /// One download of about 570 MB; after that speech recognition works offline.
-    public static func download(progress: @escaping (Double) -> Void) async throws {
+    public var installed: Bool { (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) == size }
+    public static func deleteLarge() throws { try FileManager.default.removeItem(at: large.url) }
+    public static func downloadLarge(progress: @escaping (Double) -> Void) async throws {
         final class Watch: NSObject, URLSessionDownloadDelegate {
             let report: (Double) -> Void
             init(_ r: @escaping (Double) -> Void) { report = r }
@@ -31,9 +46,10 @@ public enum SpeechModel {
         }
         let (tmp, resp) = try await URLSession.shared.download(from: source, delegate: Watch(progress))
         guard (resp as? HTTPURLResponse)?.statusCode == 200,
-              (try? FileManager.default.attributesOfItem(atPath: tmp.path)[.size] as? Int64) == size else {
+              (try? FileManager.default.attributesOfItem(atPath: tmp.path)[.size] as? Int64) == large.size else {
             throw RilsError("Model za govor nije preuzet do kraja. Proveri internet i pokušaj ponovo.")
         }
+        let url = large.url
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         _ = try? FileManager.default.removeItem(at: url)
         try FileManager.default.moveItem(at: tmp, to: url)
@@ -42,7 +58,8 @@ public enum SpeechModel {
 
 public enum Transcriber {
     public static func transcribe(_ files: [(name: String, load: () throws -> [Float])], settings: ReelSettings, progress: @escaping (String) -> Void) async throws -> [Word] {
-        guard SpeechModel.installed else { throw RilsError("Model za govor još nije preuzet.") }
+        let model = SpeechModel.pick(settings.language)
+        guard model.installed else { throw RilsError("Nedostaje model za govor. Ponovo instaliraj Auto Rils.") }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("auto-rils-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }
@@ -58,8 +75,8 @@ public enum Transcriber {
             if !settings.glossary.isEmpty { hint += " " + settings.glossary.joined(separator: ", ") + "." }
             let p = Process()
             p.executableURL = try Tools.find("whisper-cli")
-            p.arguments = ["-m", SpeechModel.url.path, "-f", wav.path, "-l", settings.language, "-ojf", "-of", out.path,
-                           "-ml", "1", "-sow", "-dtw", "large.v3.turbo", "-nfa", "-np", "--prompt", hint]
+            p.arguments = ["-m", model.url.path, "-f", wav.path, "-l", settings.language, "-ojf", "-of", out.path,
+                           "-ml", "1", "-sow", "-dtw", model.dtw, "-nfa", "-np", "--prompt", hint]
             p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
             try p.run()
             await withTaskCancellationHandler { await Task.detached { p.waitUntilExit() }.value } onCancel: { p.terminate() }

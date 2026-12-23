@@ -1,4 +1,8 @@
 Auto Rils includes these programs, unchanged:
 - FilmCraft command-line tool, Apache License 2.0, https://github.com/storytold/filmcraft
 - whisper.cpp, MIT License, https://github.com/ggml-org/whisper.cpp
-The speech model (OpenAI Whisper large-v3-turbo, MIT License) is downloaded on first use.
+Speech models inside the app:
+- English: OpenAI Whisper small.en, MIT License, https://huggingface.co/ggerganov/whisper.cpp
+- Serbian: whisper-small-sr-distill-v3 by rawmind, https://huggingface.co/rawmind/whisper-small-sr-distill-v3
+  Changed for Auto Rils: compressed to q5_1. The original and this version are under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+The optional large model (OpenAI Whisper large-v3-turbo, MIT License) is downloaded when the user asks for it.
