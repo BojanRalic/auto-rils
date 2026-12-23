@@ -9,7 +9,8 @@ main() {
   while (( $# )); do case "$1" in --dest) dest="$2"; shift 2;; --wait) pid="$2"; shift 2;; *) fail "Nepoznata opcija: $1"; return 1;; esac; done
 
   [[ "$(uname -s)" == Darwin && "$(sysctl -n hw.optional.arm64 2>/dev/null)" == 1 ]] || { fail "Auto Rils radi samo na Mac računaru sa Apple čipom (M1 ili noviji)."; return 1 }
-  local os="$(sw_vers -productVersion)"; (( ${os%%.*} >= 14 )) || { fail "Potreban je macOS 14 ili noviji. Ovaj Mac ima $os."; return 1 }
+  local os="$(sw_vers -productVersion)"; local -a v=(${(s:.:)os})
+  (( v[1] > 13 || (v[1] == 13 && ${v[2]:-0} >= 3) )) || { fail "Potreban je macOS 13.3 ili noviji. Ovaj Mac ima $os. Novija verzija je u System Settings, General, Software Update."; return 1 }
   if [[ -z "$pid" ]] && pgrep -xq "Auto Rils"; then fail "Auto Rils je otvoren. Zatvori ga (Command + Q) i pokreni komandu ponovo."; return 1; fi
   if [[ -z "$dest" ]]; then dest=/Applications; [[ -w "$dest" ]] || { dest="$HOME/Applications"; mkdir -p "$dest" }; fi
   [[ -w "$dest" ]] || { fail "Nemam dozvolu da pišem u folder $dest."; return 1 }

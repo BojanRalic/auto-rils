@@ -56,3 +56,8 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 
 - [x] Svetla, tamna ili sistemska verzija
 - [x] Raspored „Desktop 16/9“ uz instalaciju
+
+## Faza 9: stariji sistem (0.7.0, 23.12.2026)
+
+- [x] Program, prepoznavanje govora i instalacija rade od macOS 13.3
+- [ ] Proba na pravom Mac-u sa macOS 13: prozor, prepoznavanje govora, jedan ceo rils

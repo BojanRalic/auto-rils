@@ -65,6 +65,6 @@ struct NamesField: View {
     var body: some View {
         TextField("Imena", text: $text, prompt: Text("Đakovica, Skadarlija")).labelsHidden()
             .onAppear { text = names.joined(separator: ", ") }
-            .onChange(of: text) { names = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
+            .onChange(of: text) { names = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
     }
 }

@@ -60,8 +60,9 @@ struct RootView: View {
             } else { EmptyState() }
         }
         .sheet(isPresented: $store.naming) { NewReelSheet() }
-        .onChange(of: appearance, initial: true) { appearance.apply() }
+        .onChange(of: appearance) { $0.apply() }
         .onAppear {
+            appearance.apply()
             if !seenTutorial { seenTutorial = true; open(id: "tutorial") }
             if updater.automatic { updater.check(quiet: true) }
         }
@@ -84,11 +85,7 @@ struct RootView: View {
 struct EmptyState: View {
     @EnvironmentObject var store: Store
     var body: some View {
-        ContentUnavailableView {
-            Label("Napravi prvi rils", systemImage: "film.stack")
-        } description: {
-            Text("Upiši ime, a program pravi folder sa svim podfolderima. Ako već imaš folder sa snimcima, prevuci ga ovde.")
-        } actions: {
+        EmptyNotice(title: "Napravi prvi rils", icon: "film.stack", text: "Upiši ime, a program pravi folder sa svim podfolderima. Ako već imaš folder sa snimcima, prevuci ga ovde.") {
             Button("Novi rils…") { store.naming = true }.controlSize(.large).buttonStyle(.borderedProminent)
             Button("Izaberi postojeći folder…") { store.pick() }.controlSize(.large)
             TutorialButton().buttonStyle(.link)

@@ -19,7 +19,7 @@ Komanda radi sve redom:
 3. Dodaje u FilmCraft rasporede prozora „Mobilni 9/16“ i „Desktop 16/9“. Prvi je početni. Tvoji rasporedi ostaju. Ako je FilmCraft otvoren, zatvori ga pre komande.
 4. Otvara Auto Rils sa tutorijalom.
 
-Potreban je Mac sa Apple čipom (M1 ili noviji) i macOS 14 ili noviji.
+Potreban je Mac sa Apple čipom (M1 ili noviji) i macOS 13.3 (Ventura) ili noviji.
 
 ### Nova verzija
 

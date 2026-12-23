@@ -30,8 +30,8 @@ struct ResultSection: View {
             }
             if !reel.pins.isEmpty { ShotStrip(reel: reel) { player.seek(to: CMTime(value: CMTimeValue($0.start), timescale: 30), toleranceBefore: .zero, toleranceAfter: .zero) } }
         }
-        .onAppear(perform: load)
-        .onChange(of: result.preview) { load() }
+        .onAppear { load(result.preview) }
+        .onChange(of: result.preview) { load($0) }
         .onDisappear { player.pause() }
     }
     var checks: some View {
@@ -42,7 +42,7 @@ struct ResultSection: View {
             ForEach(result.warnings, id: \.self) { Label($0, systemImage: "info.circle").foregroundStyle(.secondary) }
         }.font(.callout).fixedSize(horizontal: false, vertical: true)
     }
-    func load() { player.pause(); player.replaceCurrentItem(with: result.preview.map { AVPlayerItem(url: $0) }) }
+    func load(_ video: URL?) { player.pause(); player.replaceCurrentItem(with: video.map { AVPlayerItem(url: $0) }) }
 }
 
 struct Player: NSViewRepresentable {

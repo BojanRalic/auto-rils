@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.7.0] - 2026-12-23
+- Program radi i na macOS 13 (Ventura), od verzije 13.3. Ranije je tražio macOS 14.
+- Prepoznavanje govora je prevedeno za macOS 13.3.
+- Početni ekran bez rilsova je nacrtan iznova, jer stari deo ne postoji na macOS 13.
+- Provereno na macOS 26. Proba na Mac-u sa macOS 13 tek sledi.
+
 ## [0.6.1] - 2026-12-23
 - Prekinuta instalacija ili ažuriranje više ne ostavlja preuzete fajlove na Mac-u. Ostaci starijih prekinutih pokušaja se brišu pri sledećem.
 - Ako se ažuriranje prekine tokom zamene programa, stara verzija se vraća na mesto.

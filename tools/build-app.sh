@@ -21,7 +21,7 @@ cat > "$APP/Contents/Info.plist" <<P
 <key>CFBundleIdentifier</key><string>rs.auto-rils.app</string><key>CFBundleExecutable</key><string>Auto Rils</string>
 <key>CFBundleIconFile</key><string>AppIcon</string><key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string><key>CFBundleVersion</key><string>$VERSION</string>
-<key>CFBundleDevelopmentRegion</key><string>sr-Latn</string><key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>CFBundleDevelopmentRegion</key><string>sr-Latn</string><key>LSMinimumSystemVersion</key><string>13.3</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.video</string><key>NSHighResolutionCapable</key><true/>
 <key>NSDesktopFolderUsageDescription</key><string>Auto Rils čita snimke iz foldera koji izabereš.</string>
 <key>NSDocumentsFolderUsageDescription</key><string>Auto Rils čita snimke iz foldera koji izabereš.</string>

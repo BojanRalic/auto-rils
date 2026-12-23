@@ -7,7 +7,7 @@ struct TutorialView: View {
     static let steps: [TutorialStep] = folder.flatMap { try? String(contentsOf: $0.appendingPathComponent("TUTORIJAL.md"), encoding: .utf8) }.map(TutorialStep.parse) ?? []
     @AppStorage("tutorialPage") private var page = 0
     @Environment(\.accessibilityReduceMotion) var still
-    @Environment(\.dismissWindow) private var dismiss
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         let all = Self.steps, i = min(max(page, 0), max(0, all.count - 1))
         VStack(spacing: 0) {
@@ -25,7 +25,7 @@ struct TutorialView: View {
                     }
                     Spacer()
                     if i < all.count - 1 { Button("Dalje") { go(i + 1) }.buttonStyle(.borderedProminent).keyboardShortcut(.rightArrow, modifiers: []) }
-                    else { Button("Završi") { page = 0; dismiss(id: "tutorial") }.buttonStyle(.borderedProminent) }
+                    else { Button("Završi") { page = 0; dismiss() }.buttonStyle(.borderedProminent) }
                 }
                 .controlSize(.large).padding(.horizontal, 24).padding(.vertical, 14).background(.bar)
             }

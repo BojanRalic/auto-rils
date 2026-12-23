@@ -15,7 +15,7 @@ struct ReelView: View {
                 if !reel.assets.isEmpty { ChoicesSection(reel: reel) }
             }
             .padding(24).frame(maxWidth: 752).frame(maxWidth: .infinity) // a grouped form never gets wider than 704
-        }.onChange(of: reel.results.map(\.id)) {
+        }.onChange(of: reel.results.map(\.id)) { _ in
             Task { // the section has to be on the page before the page can scroll to it
                 try? await Task.sleep(for: .milliseconds(120))
                 withAnimation(.spring(response: 0.4, dampingFraction: 1)) { page.scrollTo("result", anchor: .top) }
@@ -263,8 +263,8 @@ struct SentenceRow: View {
         }
         .padding(12)
         .onAppear { draft = joined }
-        .onChange(of: joined) { draft = joined }
-        .onChange(of: editing) { if !editing { commit() } }
+        .onChange(of: joined) { draft = $0 } // on macOS 13 this closure still sees the old words
+        .onChange(of: editing) { if !$0 { commit() } }
     }
     var joined: String { words.map(\.text).joined(separator: " ") }
     func commit() { guard draft != joined else { return }; let n = SpeechEditor.retime(words, text: draft); if n == words { draft = joined } else { reel.replace(words, with: n) } }
@@ -361,7 +361,7 @@ struct ChoicesSection: View {
                         Toggle("Izbegavaj snimke iz prethodnih rilsova", isOn: s.avoidRecent)
                     }
                 }
-            }.formStyle(.grouped).scrollDisabled(true).scrollContentBackground(.hidden).contentMargins(.all, 0, for: .scrollContent).fixedSize(horizontal: false, vertical: true)
+            }.formStyle(.grouped).scrollDisabled(true).scrollContentBackground(.hidden).noContentMargins().fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, -20) // a grouped form adds its own margin; this lines it up with the rest
             HStack {
                 Button(more ? "Manje podešavanja" : "Još podešavanja") { more.toggle() }

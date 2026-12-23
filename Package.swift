@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "AutoRils",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("13.3")],
     targets: [
         .target(name: "AutoRilsCore"),
         .executableTarget(name: "AutoRilsApp", dependencies: ["AutoRilsCore"]),

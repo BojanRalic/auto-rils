@@ -34,7 +34,7 @@ struct NewReelSheet: View {
         }
         .padding(24).frame(width: 460)
         .onAppear { typing = true }
-        .onChange(of: name) { problem = nil }
+        .onChange(of: name) { _ in problem = nil }
     }
     func create() {
         do { try store.create(name); dismiss() } catch { problem = error.localizedDescription }
