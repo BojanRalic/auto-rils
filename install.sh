@@ -35,7 +35,7 @@ main() {
 
   if [[ -z "$pid" ]]; then
     filmcraft "$dest" || say_ "FilmCraft nije instaliran. Preuzmi ga sa https://github.com/storytold/filmcraft/releases/latest"
-    layout "$app/Contents/Resources/filmcraft-layout.json" || say_ "Raspored za FilmCraft nije dodat. Sve ostalo radi."
+    layout "$app/Contents/Resources/filmcraft-layout.json" || say_ "Rasporedi za FilmCraft nisu dodati. Sve ostalo radi."
     say_ "Gotovo. Auto Rils je u folderu $dest i sada se otvara."
   fi
   [[ -n "$AUTO_RILS_NO_OPEN" ]] || open "$app"
@@ -58,24 +58,26 @@ filmcraft() {
   hdiutil detach -quiet "$TMP/fc"; return $ok
 }
 
-# Adds the "Mobilni 9/16" workspace to FilmCraft and opens it by default. Other workspaces stay,
-# and a workspace of that name that already exists is left as it is, with the user's own changes.
+# Adds the "Mobilni 9/16" and "Desktop 16/9" workspaces to FilmCraft and opens the first one by default.
+# Other workspaces stay, and one of the same name is left as it is, with the user's own changes.
 layout() {
   local file="${AUTO_RILS_FILMCRAFT_DATA:-$HOME/Library/Application Support/FilmCraft}/workspaces.json" r
-  if [[ -z "$AUTO_RILS_FILMCRAFT_DATA" ]] && pgrep -xq FilmCraft; then say_ "FilmCraft je otvoren, pa raspored nije dodat. Zatvori ga i pokreni komandu ponovo."; return 0; fi
+  if [[ -z "$AUTO_RILS_FILMCRAFT_DATA" ]] && pgrep -xq FilmCraft; then say_ "FilmCraft je otvoren, pa rasporedi nisu dodati. Zatvori ga i pokreni komandu ponovo."; return 0; fi
   mkdir -p "${file:h}"
   r="$(osascript -l JavaScript - "$1" "$file" 2>/dev/null <<'JS'
 ObjC.import("Foundation")
 function run([from, to]) {
   const read = p => { const s = $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null); return s.isNil() ? null : s.js }
-  const add = JSON.parse(read(from)), old = read(to), all = old === null ? {} : JSON.parse(old)
+  const ours = [].concat(JSON.parse(read(from))), old = read(to), all = old === null ? {} : JSON.parse(old)
   if (!Array.isArray(all.saved)) all.saved = []
-  if (all.saved.some(w => w.name === add.name)) return "ima"
-  all.saved.push(add); all.current = add.name
-  return $(JSON.stringify(all, null, 2)).writeToFileAtomicallyEncodingError(to, true, $.NSUTF8StringEncoding, null) ? "dodat" : "greska"
+  const add = ours.filter(w => !all.saved.some(o => o.name === w.name))
+  if (!add.length) return "ima"
+  all.saved.push(...add)
+  if (add.includes(ours[0])) all.current = ours[0].name // someone who already has it keeps the workspace they left open
+  return $(JSON.stringify(all, null, 2)).writeToFileAtomicallyEncodingError(to, true, $.NSUTF8StringEncoding, null) ? "dodat " + add.map(w => "„" + w.name + "“").join(", ") : "greska"
 }
 JS
 )" || return 1
-  case "$r" in dodat) say_ "Dodat raspored „Mobilni 9/16“ u FilmCraft.";; ima) say_ "Raspored „Mobilni 9/16“ već postoji u FilmCraft-u.";; *) return 1;; esac
+  case "$r" in dodat\ *) say_ "Dodato u FilmCraft, rasporedi prozora: ${r#dodat }.";; ima) say_ "Rasporedi prozora već postoje u FilmCraft-u.";; *) return 1;; esac
 }
 main "$@"

@@ -16,7 +16,7 @@ Komanda radi sve redom:
 
 1. Preuzima Auto Rils sa ove strane, proverava da je fajl ispravan i stavlja program u folder Applications.
 2. Instalira [FilmCraft](https://github.com/storytold/filmcraft) sa njegove zvanične strane, ako ga nemaš.
-3. Dodaje u FilmCraft raspored prozora „Mobilni 9/16“ i postavlja ga kao početni. Tvoji rasporedi ostaju. Ako je FilmCraft otvoren, zatvori ga pre komande.
+3. Dodaje u FilmCraft rasporede prozora „Mobilni 9/16“ i „Desktop 16/9“. Prvi je početni. Tvoji rasporedi ostaju. Ako je FilmCraft otvoren, zatvori ga pre komande.
 4. Otvara Auto Rils sa tutorijalom.
 
 Potreban je Mac sa Apple čipom (M1 ili noviji) i macOS 14 ili noviji.
@@ -26,6 +26,10 @@ Potreban je Mac sa Apple čipom (M1 ili noviji) i macOS 14 ili noviji.
 Dole levo u programu klikni **Proveri novu**. Ako postoji novija verzija, klikni **Ažuriraj**. Program se zatvori, zameni i sam ponovo otvori. Rilsovi, profili i podešavanja ostaju. Ista komanda iz Terminala takođe ažurira program.
 
 Program se javlja na internet samo kada tražiš proveru verzije ili preuzimanje. Automatska provera pri pokretanju uključuje se u podešavanjima (Command + zarez).
+
+### Svetla i tamna verzija
+
+Program prati izgled Mac-a. U podešavanjima (Command + zarez) ili u meniju View, pod „Izgled programa“, možeš da izabereš svetlu ili tamnu verziju.
 
 ## Tutorijal
 

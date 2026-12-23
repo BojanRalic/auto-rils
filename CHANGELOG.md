@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0] - 2026-12-23
+- Izgled programa: kao sistem, svetla ili tamna. Na početku prati izgled Mac-a. Bira se u podešavanjima ili u meniju View.
+- Instalacija dodaje u FilmCraft i raspored „Desktop 16/9“. Početni ostaje „Mobilni 9/16“.
+- Podešavanja imaju dva dela: Program i Profili.
+- Rils prenet sa drugog Mac-a pokazuje ime svog profila.
+
 ## [0.5.0] - 2026-12-23
 - Komanda za instalaciju dodaje u FilmCraft raspored „Mobilni 9/16“ i postavlja ga kao početni. Postojeći rasporedi ostaju.
 - Instalacija ispisuje da li je FilmCraft već tu ili ga dodaje.

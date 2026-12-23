@@ -258,10 +258,11 @@ enum FilmCraftApp {
         var s = profile.settings; s.keepOwn(from: r.project.settings)
         r.project.profile = profile.name; r.project.settings = s
     }
+    /// A reel from another Mac may name a profile that does not exist here; saving creates it.
     func saveAsDefault(_ r: Reel) {
-        guard let i = profiles.firstIndex(where: { $0.name == r.project.profile }) else { return }
         var s = r.project.settings; s.keepOwn(from: ReelSettings())
-        profiles[i].settings = s
+        if let i = profiles.firstIndex(where: { $0.name == r.project.profile }) { profiles[i].settings = s }
+        else { profiles.append(Profile(name: r.project.profile, settings: s)) }
     }
     func downloadModel() {
         download = 0

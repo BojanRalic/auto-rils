@@ -37,8 +37,8 @@ struct ResultSection: View {
     var checks: some View {
         VStack(alignment: .leading, spacing: 6) {
             if result.preview == nil && result.notes.isEmpty { Label("Slika i zvuk još nisu provereni", systemImage: "questionmark.circle").foregroundStyle(.secondary) }
-            else if result.notes.isEmpty { Label("Kontrola slike i zvuka je u redu", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
-            ForEach(result.notes, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+            else if result.notes.isEmpty { Label("Kontrola slike i zvuka je u redu", systemImage: "checkmark.circle.fill").foregroundStyle(Color.good) }
+            ForEach(result.notes, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.warn) }
             ForEach(result.warnings, id: \.self) { Label($0, systemImage: "info.circle").foregroundStyle(.secondary) }
         }.font(.callout).fixedSize(horizontal: false, vertical: true)
     }

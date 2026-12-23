@@ -11,11 +11,17 @@ import AutoRilsCore
         .defaultSize(width: 1080, height: 800)
         .commands {
             CommandGroup(after: .appInfo) { Button("Proveri novu verziju…") { updater.check() } }
+            CommandGroup(before: .toolbar) { AppearancePicker().pickerStyle(.menu); Divider() }
             CommandGroup(replacing: .help) { TutorialButton() }
             CommandGroup(replacing: .newItem) { Button("Novi rils…") { store.naming = true }.keyboardShortcut("n"); Button("Dodaj postojeći folder…") { store.pick() }.keyboardShortcut("o") }
         }
         Window("Kako se pravi rils", id: "tutorial") { TutorialView() }.defaultSize(width: 600, height: 760).defaultPosition(.trailing)
-        Settings { ProfilesView().environmentObject(store).environmentObject(updater) }
+        Settings {
+            TabView {
+                ProgramSettings().tabItem { Label("Program", systemImage: "gearshape") }
+                ProfilesView().tabItem { Label("Profili", systemImage: "person.2") }
+            }.environmentObject(store).environmentObject(updater)
+        }
     }
 }
 
@@ -29,6 +35,7 @@ struct RootView: View {
     @EnvironmentObject var updater: Updater
     @Environment(\.openWindow) private var open
     @AppStorage("seenTutorial") private var seenTutorial = false
+    @AppStorage(Appearance.key) private var appearance = Appearance.system
     var body: some View {
         NavigationSplitView {
             List(selection: $store.selection) {
@@ -53,6 +60,7 @@ struct RootView: View {
             } else { EmptyState() }
         }
         .sheet(isPresented: $store.naming) { NewReelSheet() }
+        .onChange(of: appearance, initial: true) { appearance.apply() }
         .onAppear {
             if !seenTutorial { seenTutorial = true; open(id: "tutorial") }
             if updater.automatic { updater.check(quiet: true) }
@@ -95,11 +103,11 @@ struct ReelRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(reel.name).lineLimit(1)
-                Text(status).font(.caption).foregroundStyle(failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary)).lineLimit(1)
+                Text(status).font(.caption).foregroundStyle(failed ? AnyShapeStyle(Color.bad) : AnyShapeStyle(.secondary)).lineLimit(1)
             }
             Spacer()
             if reel.phase.busy { ProgressView().controlSize(.small) }
-            else if reel.result != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).accessibilityLabel("Napravljen") }
+            else if reel.result != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.good).accessibilityLabel("Napravljen") }
         }
         .padding(.vertical, 2)
         .contextMenu {

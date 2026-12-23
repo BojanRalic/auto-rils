@@ -3,7 +3,6 @@ import AutoRilsCore
 
 struct ProfilesView: View {
     @EnvironmentObject var store: Store
-    @EnvironmentObject var updater: Updater
     @State private var pick: UUID?
     var body: some View {
         VStack(spacing: 0) {
@@ -29,9 +28,6 @@ struct ProfilesView: View {
                     }
                     Section("Imena koja moraju biti tačno napisana") {
                         NamesField(names: s.glossary).id(pick)
-                    }
-                    Section("Program") {
-                        Toggle("Proveri novu verziju pri pokretanju", isOn: updater.$automatic).help("Program tada pita GitHub za broj najnovije verzije. Ništa drugo se ne šalje.")
                     }
                 }.formStyle(.grouped)
             }

@@ -25,7 +25,7 @@ struct NewReelSheet: View {
                 }
                 Text("Program pamti ovo mesto za sledeći put.").font(.callout).foregroundStyle(.secondary)
             }
-            if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+            if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.bad).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Spacer()
                 Button("Otkaži", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)

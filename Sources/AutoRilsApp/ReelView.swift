@@ -28,6 +28,8 @@ struct ReelView: View {
             ToolbarItem {
                 Picker("Profil", selection: .init(get: { reel.project.profile }, set: { n in if let p = store.profiles.first(where: { $0.name == n }) { store.apply(p, to: reel) } })) {
                     ForEach(store.profiles) { Text($0.name).tag($0.name) }
+                    // A folder from another Mac may use a profile that does not exist here; its settings still apply.
+                    if !store.profiles.contains(where: { $0.name == reel.project.profile }) { Text(reel.project.profile).tag(reel.project.profile) }
                 }.help("Profil određuje jezik, izgled titla, boje i ritam")
             }
         }
@@ -144,7 +146,7 @@ struct Tile: View {
                     }
                     .saturation(on ? 1 : 0).opacity(on ? 1 : 0.45)
                 Text(asset.name).font(.caption).lineLimit(1)
-                if let p = asset.problem { Text(p).font(.caption2).foregroundStyle(.orange).lineLimit(1) }
+                if let p = asset.problem { Text(p).font(.caption2).foregroundStyle(Color.warn).lineLimit(1) }
                 else if let r = reel.usedIn[asset.id] { Text("Korišćen: \(r)").font(.caption2).foregroundStyle(.secondary).lineLimit(1).help("Ovaj snimak je već u rilsu „\(r)“") }
                 else if reel.project.noWhiteBalance.contains(asset.id) { Text("Bez balansa belog").font(.caption2).foregroundStyle(.secondary) }
             }
@@ -252,7 +254,7 @@ struct SentenceRow: View {
                 Flow {
                     ForEach(words.filter { showWords || $0.hint != nil || $0.cut }) { w in
                         Button { set([w.id], !w.cut) } label: { Text(w.text).strikethrough(w.cut) }
-                            .buttonStyle(.bordered).controlSize(.small).tint(w.cut ? .red : w.hint != nil ? .orange : nil)
+                            .buttonStyle(.bordered).controlSize(.small).tint(w.cut ? .bad : w.hint != nil ? .warn : nil)
                             .help(w.cut ? "Vrati reč" : w.hint.map { "Iseci: \($0)" } ?? "Iseci reč")
                     }
                     if showWords { Button(words.allSatisfy(\.cut) ? "Vrati celu rečenicu" : "Iseci celu rečenicu") { set(Set(words.map(\.id)), !words.allSatisfy(\.cut)) }.controlSize(.small) }
@@ -394,7 +396,7 @@ struct ActionBar: View {
                 ProgressView(value: p) { Text(t).font(.callout).lineLimit(1) }
                 Button("Prekini") { reel.cancel() }
             case .failed(let t):
-                Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red).textSelection(.enabled)
+                Label(t, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Color.bad).textSelection(.enabled)
                 Spacer()
             default:
                 Text(hint).foregroundStyle(.secondary).lineLimit(2)

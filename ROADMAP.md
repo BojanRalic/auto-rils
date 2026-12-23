@@ -51,3 +51,8 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 ## Faza 7: FilmCraft spreman za rad (0.5.0, 23.12.2026) ✓
 
 - [x] Instalacija dodaje FilmCraft i raspored „Mobilni 9/16“
+
+## Faza 8: izgled (0.6.0, 23.12.2026) ✓
+
+- [x] Svetla, tamna ili sistemska verzija
+- [x] Raspored „Desktop 16/9“ uz instalaciju
