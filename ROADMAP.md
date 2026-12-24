@@ -73,4 +73,5 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 
 - [x] Ostaje poslednji pokušaj, raniji se isecaju sami i vraćaju klikom
 - [x] Glas koji je model izostavio iz teksta presluša se ponovo
+- [x] Upozorenje kad se čuje govor bez teksta i kad su dva dela skoro ista (0.10.0)
 - [ ] Proba na pravom snimku sa telefona, sa stvarnim greškama u govoru

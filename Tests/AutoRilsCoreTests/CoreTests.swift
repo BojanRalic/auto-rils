@@ -154,6 +154,12 @@ final class CoreTests: XCTestCase {
         var w = spoken("I love this place because of the people. I love this place because of the food."); SpeechEditor.suggest(&w, language: "en")
         XCTAssertEqual(w.filter { $0.hint == SpeechEditor.maybeAttempt }.count, 8, "a doubtful one is only suggested")
     }
+    func testMisspelledAttemptIsPointedOut() {
+        func marked(_ text: String) -> String { var w = spoken(text); SpeechEditor.suggest(&w, language: "sr"); XCTAssertFalse(w.contains(where: \.cut)); return w.filter { $0.hint == SpeechEditor.maybeAttempt }.map(\.text).joined(separator: " ") }
+        XCTAssertEqual(marked("Posetite staro svetilište našeg ospefa time hram. Te naše gospefa time hram, poznato svuda."), "našeg ospefa time hram. Te")
+        XCTAssertEqual(marked("Ako želite blizu, morat ćete da dođete rano da biste. Moraćete dođeti rano da biste dobili mesto."), "morat ćete da dođete rano da biste.")
+        for text in ["Možeš da plivaš u moru. Možeš da šetaš po plaži. Možeš da spavaš na suncu.", "Prvo pijemo kafu na trgu. Onda idemo na more.", "Ovo nije hotel. Ovo je dom."] { XCTAssertEqual(marked(text), "") }
+    }
     func testNothingOfTheCutAttemptIsHeard() {
         // A pause, the attempt, a sound without words, a pause, the good one.
         var w = [Word(text: "Prva.", start: 1, end: 1.5, file: 0), Word(text: "Danas", start: 2.5, end: 3, file: 0), Word(text: "Danas", start: 5.2, end: 5.5, file: 0), Word(text: "idemo.", start: 5.5, end: 6, file: 0)]
@@ -163,6 +169,24 @@ final class CoreTests: XCTestCase {
         for s in r.segments { let a = s.sourceIn, b = a + Double(s.frames) / 30; XCTAssertTrue(b <= 2.52 || a >= 3.98, "\(a)-\(b)") }
         XCTAssertTrue(r.segments.contains { $0.sourceIn <= 5.0 }, "a word timed late does not lose its beginning")
         XCTAssertEqual(r.words[1].start - r.words[0].end, 0.8, accuracy: 0.05) // the pause of 0.6 s and the 0.2 s of late timing
+    }
+    func testVoiceWithoutTextIsMarked() {
+        func voice(_ a: Double, _ b: Double, _ file: Int = 0) -> Word { Word(text: "", start: a, end: b, file: file) }
+        var said = [Word(text: "Prva.", start: 1, end: 3.4, file: 0), Word(text: "Druga.", start: 5, end: 5.5, file: 0)]
+        let w = SpeechEditor.mark([voice(0.1, 0.8), voice(2, 4), voice(6, 7), voice(1, 2, 1)], in: said)
+        XCTAssertEqual(w.map(\.text), ["", "Prva.", "", "Druga.", "", ""])
+        XCTAssertEqual(w.map(\.cut), [true, false, false, false, true, true], "outside the first and last word it is not in the reel anyway")
+        XCTAssertEqual(w[1].end, 2, "a word does not reach into the marked voice")
+        func cut(_ w: [Word]) -> SpeechCut { SpeechEditor.cut(words: w, silences: [[0.8...1, 1.5...2, 4...5], []], durations: [8, 3], pause: 0.6) }
+        XCTAssertEqual(cut(w).words.map(\.text), ["Prva.", "Druga."], "an empty word never becomes a caption")
+        XCTAssertTrue(cut(w).segments.contains { $0.sourceIn < 3 && $0.sourceIn + Double($0.frames) / 30 > 3 }, "the voice stays until the user decides")
+        var gone = w; gone[2].cut = true
+        for s in cut(gone).segments { XCTAssertTrue(s.sourceIn + Double(s.frames) / 30 <= 2.05 || s.sourceIn >= 3.95) }
+        let one = SpeechEditor.retime([w[2]], text: "Ovde"), two = SpeechEditor.retime([w[2]], text: "Ovde piše")
+        XCTAssertEqual(one.map(\.text), ["Ovde"]); XCTAssertEqual(two.map(\.text), ["Ovde", "piše"])
+        XCTAssertTrue((one + two).allSatisfy { $0.hint == nil && !$0.cut && $0.start >= 2 && $0.end <= 4 })
+        said[0].cut = true; said[0].hint = SpeechEditor.attempt
+        XCTAssertEqual(SpeechEditor.mark([voice(2, 4)], in: said).count, 2, "the sound after a cut attempt goes away with it")
     }
     func testMissedVoiceIsHeardAgain() {
         let w = [Word(text: "Obično", start: 1, end: 1.5, file: 0), Word(text: "zvuk", start: 6, end: 6.4, file: 0)]

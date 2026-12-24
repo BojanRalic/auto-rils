@@ -87,6 +87,7 @@ Otvori **Export** i klikni plavo dugme **Export**. Početna podešavanja daju 10
 - Rils ne može biti duži od 180 s.
 - Kad se rečenica ponovi zbog greške, ostaje poslednji pokušaj. Raniji program iseče sam, a „Vrati“ ga vraća.
 - Poštapalice i nesigurna ponavljanja program samo predlaže. Seče ih tek kad potvrdiš.
+- Kad se čuje govor kog nema u tekstu, program upozori i napiše vreme.
 
 ## Za razvoj
 

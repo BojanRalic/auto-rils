@@ -150,7 +150,7 @@ public enum Transcriber {
         var hint = settings.language == "sr" ? "Dobar dan, ovo je srpski tekst, latinicom. Gde je lepo vreme? Čaj, šuma, đak, ćuprija, život."
                                              : "Hello. This is a clear English text. It has short sentences. Each one ends with a full stop."
         if !settings.glossary.isEmpty { hint += " " + settings.glossary.joined(separator: ", ") + "." }
-        var all: [Word] = []
+        var all: [Word] = [], unwritten: [Word] = []
         for (i, f) in files.enumerated() {
             try Task.checkCancellation()
             progress("Slušam \(f.name)")
@@ -190,12 +190,18 @@ public enum Transcriber {
                 heard = new.map { $0.map { ($0, fresh[$0] ?? old[$0] ?? []) } }
             }
             for k in heard.indices where seconds(heard[k]) >= seconds(first[k]) { heard[k] = first[k] }
-            // whisper places the first word up to 0.4 s late, which would clip the start of the voice
-            all += heard.joined().flatMap { h in h.words.enumerated().map { i, w in var w = w; if i == 0 { w.start = min(w.start, h.piece.lowerBound) }; return w } }
+            for h in heard.joined() {
+                let left = missed(h).filter { $0.upperBound - $0.lowerBound >= 0.6 }
+                unwritten += left.map { Word(text: "", start: $0.lowerBound, end: $0.upperBound, file: i) }
+                var own = h.words
+                // whisper places the first word up to 0.4 s late, which would clip the start of the voice
+                if let w = own.first, !left.contains(where: { $0.lowerBound < w.start }) { own[0].start = min(w.start, h.piece.lowerBound) }
+                all += own
+            }
         }
         guard !all.isEmpty else { throw RilsError("Ne čujem govor. Ako u snimku niko ne priča, prebaci ga u folder kadrovi.") }
         SpeechEditor.suggest(&all, language: settings.language)
-        return all
+        return SpeechEditor.mark(unwritten, in: all)
     }
 
     static func parse(_ data: Data, file: Int, silences: [ClosedRange<Double>], duration: Double, glossary: [String]) throws -> [Word] {

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.10.0] - 2026-12-24
+- Kad se u snimku čuje govor kog nema u tekstu, program upozori i napiše vreme. Na tom mestu stoji red „Govor bez teksta“. Možeš da ga isečeš ili da upišeš šta je rečeno.
+- Dva susedna dela teksta koja su skoro ista sada su označena, i kad je jedan zapisan sa greškama. Pored prvog stoji „Iseci“. Tako se vide i ponavljanja bez pauze, koja program ne seče sam.
+- Oba upozorenja su samo predlog. Ništa se ne seče dok ne klikneš.
+
 ## [0.9.1] - 2026-12-24
 - Ispravljeno: tačka u „u 20. veku“, „npr. more“ i „U.N. expert“ više ne prekida rečenicu. Tekst i titl ostaju u jednom delu, a kadar se ne menja usred misli.
 - U titlu od nekoliko reči redni broj zadržava tačku.

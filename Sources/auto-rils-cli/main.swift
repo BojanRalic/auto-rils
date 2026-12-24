@@ -37,7 +37,7 @@ do {
         print(a.role.rawValue, a.url.lastPathComponent, "\(Int(a.width))x\(Int(a.height))", String(format: "%.1fs luma %.0f sharp %.0f sat %.2f neutral %.2f rb %.3f g %.3f", a.duration, m(\.luma), m(\.sharpness), m(\.saturation), m(\.neutralShare), m(\.logRB), m(\.logG)), a.problem ?? "")
     }
     if Pipeline.needsTranscript(assets, p) { let t = Date(); try await Pipeline.transcribe(assets, &p) { print($0) }; print(String(format: "transcribe %.1fs", -t.timeIntervalSinceNow)) }
-    if let w = p.words { print(w.map { $0.text + ($0.hint.map { "[\($0)]" } ?? "") }.joined(separator: " ")) }
+    if let w = p.words { print(w.map { ($0.cut ? "~" : "") + $0.text + ($0.hint.map { "[\($0)]" } ?? "") }.joined(separator: " ")) }
     let t = Date()
     let all = args.contains("variants") ? try Pipeline.variants(assets, p) { _, _ in } : [try Pipeline.make(assets, p) { _, _ in }]
     print(String(format: "build %.1fs", -t.timeIntervalSinceNow))

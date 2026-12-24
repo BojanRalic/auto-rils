@@ -36,7 +36,7 @@ public enum SpeechEditor {
     /// Words that people double on purpose, or that grammar doubles.
     static let doubled: Set<String> = ["da", "ne", "vrlo", "veoma", "jako", "mnogo", "bas", "malo", "polako", "brzo", "jedva", "samo", "sve", "hajde", "ajde", "ha",
                                        "yes", "no", "very", "really", "so", "many", "much", "long", "far", "had", "that", "bye", "go", "slowly"]
-    public static let attempt = "raniji pokušaj", maybeAttempt = "možda raniji pokušaj"
+    public static let attempt = "raniji pokušaj", maybeAttempt = "možda raniji pokušaj", unwritten = "govor bez teksta"
 
     /// Cuts earlier attempts of a sentence that was started again, so only the last one stays. The words remain in the
     /// text, crossed out, and a click brings them back. Filler words and doubtful repeats are only suggested.
@@ -67,6 +67,36 @@ public enum SpeechEditor {
             for j in (i + 1..<max(i + 1, min(left.count, i + 40))).reversed() where same(left[i], left[j]) {
                 if let why = repeated(left, i, j, w, k, same, language) { for x in left[i..<j] { w[x].hint = why }; break }
             }
+        }
+        pointOutLookalikes(&w, left, k)
+    }
+
+    /// Without a pause between two attempts the model often misspells one of them. Neighbouring stretches that sound
+    /// nearly the same, letter by letter, are pointed out and never cut.
+    private static func pointOutLookalikes(_ w: inout [Word], _ left: [Int], _ k: [String]) {
+        let letters = left.map { Array(k[$0].utf8) }
+        var found: [(from: Int, to: Int, score: Double)] = []
+        for j in left.indices.dropFirst() {
+            var next: [UInt8] = [], n = j
+            while n < left.count, next.count < 120 { next += letters[n]; n += 1 }
+            var a: [UInt8] = [], i = j - 1
+            while i >= 0, j - i <= 20, a.count + letters[i].count <= 100, w[left[i]].hint != maybeAttempt {
+                a = letters[i] + a
+                if a.count >= 12, j - i > 1 {
+                    // Edit distance to the closest beginning of what follows.
+                    var row = Array(0...min(next.count, a.count + a.count / 3))
+                    for x in a.indices {
+                        var diagonal = row[0]; row[0] = x + 1
+                        for y in 1..<max(1, row.count) { let up = row[y]; row[y] = min(up + 1, row[y - 1] + 1, diagonal + (a[x] == next[y - 1] ? 0 : 1)); diagonal = up }
+                    }
+                    let score = Double(row.min() ?? a.count) / Double(a.count)
+                    if score <= 0.3 { found.append((i, j, score)) }
+                }
+                i -= 1
+            }
+        }
+        for f in found.sorted(by: { ($0.score, $1.to - $1.from) < ($1.score, $0.to - $0.from) }) where !left[f.from..<f.to].contains(where: { w[$0].hint == maybeAttempt }) {
+            for x in left[f.from..<f.to] { w[x].hint = maybeAttempt }
         }
     }
 
@@ -161,11 +191,29 @@ public enum SpeechEditor {
         return Double(row[y.count]) <= Double(long) * (long < 8 ? 0.25 : 0.3)
     }
 
+    /// Puts voice that has no text into the list of words, as an empty word that the user can cut or write down.
+    static func mark(_ voice: [Word], in words: [Word]) -> [Word] {
+        var out = words
+        for var v in voice {
+            let at = out.firstIndex { ($0.file, $0.start) > (v.file, v.start) } ?? out.count
+            let before = at > 0 && out[at - 1].file == v.file ? at - 1 : nil
+            if let b = before {
+                if out[b].hint == attempt { continue } // it goes away with the cut attempt
+                out[b].end = min(out[b].end, max(out[b].start + 0.05, v.start))
+            }
+            v.hint = unwritten
+            // The reel begins with the first word of a recording and ends with the last one.
+            v.cut = before == nil || !out[at...].contains { $0.file == v.file }
+            out.insert(v, at: at)
+        }
+        return out
+    }
+
     /// Applies an edited sentence: unchanged words keep their time, new ones share the gap between them.
     public static func retime(_ old: [Word], text: String) -> [Word] {
         let new = text.split(whereSeparator: \.isWhitespace).map(String.init)
         guard let first = old.first, let last = old.last, !new.isEmpty else { return old }
-        if new.count == old.count { return zip(old, new).map { var w = $0; w.text = $1; return w } }
+        if new.count == old.count { return zip(old, new).map { var w = $0; w.text = $1; if w.hint == unwritten { w.hint = nil }; return w } }
         let a = old.map { Keywords.key($0.text) }, b = new.map { Keywords.key($0) }
         var t = [[Int]](repeating: [Int](repeating: 0, count: b.count + 1), count: a.count + 1)
         for i in stride(from: a.count - 1, through: 0, by: -1) { for j in stride(from: b.count - 1, through: 0, by: -1) {
@@ -228,7 +276,7 @@ public enum SpeechEditor {
                 let n = max(1, Int(((e - s) * fps).rounded())), start = r.frames
                 r.segments.append(SpeechSegment(file: f, sourceIn: s, startFrame: start, frames: n))
                 let base = Double(start) / fps
-                for x in w where !x.cut && x.start >= s - 0.02 && x.start < e - 0.02 {
+                for x in w where !x.cut && !x.text.isEmpty && x.start >= s - 0.02 && x.start < e - 0.02 {
                     let b = base + x.start - s
                     r.words.append(SpokenWord(text: x.text, start: max(base, b), end: min(base + Double(n) / fps, base + max(x.end - s, x.start - s + 0.05))))
                 }

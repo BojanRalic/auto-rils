@@ -340,6 +340,9 @@ public enum Planner {
         if !r.speechFiles.isEmpty {
             guard let w = p.words, p.transcribedFiles == r.speechFiles.map(\.url.lastPathComponent) else { throw RilsError("Prvo prepoznaj govor.") }
             r.speech = SpeechEditor.cut(words: w, silences: silences, durations: r.speechFiles.map(\.duration), pause: s.pauseSeconds)
+            for x in w where x.hint == SpeechEditor.unwritten && !x.cut {
+                r.warnings.append("U snimku \(r.speechFiles[x.file].url.lastPathComponent) na \(ReelBuilder.clock(x.start)) čuje se govor kog nema u tekstu.")
+            }
             guard r.speech.frames > 0 else { throw RilsError("U snimku nema prepoznatog govora.") }
             r.frames = r.speech.frames + (r.talking ? 0 : Int(0.6 * fps))
             if r.seconds > Zones.maxSeconds {

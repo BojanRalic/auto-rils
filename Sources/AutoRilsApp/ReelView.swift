@@ -213,7 +213,11 @@ struct SpeechSection: View {
                     Notice(icon: "arrow.uturn.backward", text: "Kad je rečenica ponovljena zbog greške, ostaje poslednji pokušaj. Raniji su precrtani i ne ulaze u rils. „Vrati“ ih vraća.") {}
                 }
                 if words.contains(where: { $0.hint == SpeechEditor.maybeAttempt && !$0.cut }) {
-                    Notice(icon: "questionmark.circle", text: "Dve rečenice počinju isto, a završavaju se drugačije. Ako je prva greška, klikni „Iseci“ pored nje.") {}
+                    Notice(icon: "questionmark.circle", text: "Dva susedna dela teksta su veoma slična. Ako je prvi pogrešan pokušaj, klikni „Iseci“ pored njega.") {}
+                }
+                let silent = words.filter { $0.isUnwritten && !$0.cut }.map { ReelBuilder.clock($0.start) }
+                if !silent.isEmpty {
+                    Notice(icon: "ear", text: "Čuje se govor kog nema u tekstu: \(silent.prefix(5).joined(separator: ", "))\(silent.count > 5 ? "…" : ""). U tom redu klikni „Iseci“ ili upiši šta je rečeno.") {}
                 }
                 if hints > 0 {
                     Notice(icon: "scissors", text: "Našao sam poštapalice i ponavljanja: \(hints). Klikni na narandžastu reč da je isečeš iz slike i zvuka.") { Button("Iseci sve") { reel.cutHints() } }
@@ -233,7 +237,7 @@ extension Reel {
         var out: [[Word]] = [], cur: [Word] = []
         let all = project.words ?? []
         for (i, w) in all.enumerated() {
-            if let l = cur.last, l.file != w.file || l.take != w.take { out.append(cur); cur = [] }
+            if let l = cur.last, l.file != w.file || l.take != w.take || w.isUnwritten { out.append(cur); cur = [] }
             cur.append(w)
             if w.text.closes(before: i + 1 < all.count ? all[i + 1].text : nil) || cur.count >= 24 { out.append(cur); cur = [] }
         }
@@ -248,8 +252,10 @@ extension Reel {
 }
 
 extension Word {
-    /// Set when the word belongs to an earlier attempt of a sentence. Such words get a row of their own.
-    var take: String? { hint == SpeechEditor.attempt || hint == SpeechEditor.maybeAttempt ? hint : nil }
+    /// Set when the word belongs to an earlier attempt of a sentence, or stands for voice without text. Such words get a row of their own.
+    var take: String? { hint == SpeechEditor.attempt || hint == SpeechEditor.maybeAttempt || isUnwritten ? hint : nil }
+    /// Voice that the model heard but did not write down.
+    var isUnwritten: Bool { hint == SpeechEditor.unwritten }
     /// A filler word or a doubled one, which the user cuts by clicking it.
     var isSuggested: Bool { hint != nil && take == nil }
 }
@@ -265,14 +271,14 @@ struct SentenceRow: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(ReelBuilder.clock(words[0].start)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 if take != nil, allCut {
-                    Text(joined).strikethrough().foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel("Isečeno: \(joined)")
+                    Text(shownText).strikethrough().foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel("Isečeno: \(shownText)")
                 } else {
-                    TextField("Rečenica", text: $draft, axis: .vertical).textFieldStyle(.plain).font(.body).focused($editing).onSubmit(commit)
+                    TextField("Rečenica", text: $draft, prompt: Text("Govor bez teksta. Upiši šta je rečeno."), axis: .vertical).textFieldStyle(.plain).font(.body).focused($editing).onSubmit(commit)
                         .strikethrough(allCut).labelsHidden()
                 }
                 if let take { Button(allCut ? "Vrati" : "Iseci") { set(Set(words.map(\.id)), !allCut) }.controlSize(.small).help(allCut ? "Vrati \(take) u rils" : "Iseci \(take)") }
                 Button { withAnimation(.spring(response: 0.3, dampingFraction: 1)) { showWords.toggle() } } label: { Image(systemName: "scissors") }
-                    .buttonStyle(.borderless).help("Iseci pojedine reči ili celu rečenicu").accessibilityLabel("Iseci reči")
+                    .buttonStyle(.borderless).help("Iseci pojedine reči ili celu rečenicu").accessibilityLabel("Iseci reči").disabled(words[0].isUnwritten)
             }
             // A whole attempt has its own button; its words show up one by one only when some of them are cut.
             let shown = words.filter { showWords || $0.isSuggested || ($0.cut && !(take != nil && allCut)) }
@@ -294,6 +300,7 @@ struct SentenceRow: View {
     }
     var take: String? { words[0].take }
     var allCut: Bool { words.allSatisfy(\.cut) }
+    var shownText: String { words[0].isUnwritten ? "Govor bez teksta" : joined }
     var joined: String { words.map(\.text).joined(separator: " ") }
     func commit() { guard draft != joined else { return }; let n = SpeechEditor.retime(words, text: draft); if n == words { draft = joined } else { reel.replace(words, with: n) } }
     func set(_ ids: Set<UUID>, _ cut: Bool) { reel.replace(words, with: words.map { var w = $0; if ids.contains(w.id) { w.cut = cut }; return w }) }

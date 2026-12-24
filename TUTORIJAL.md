@@ -45,7 +45,9 @@ Ovaj korak postoji samo ako u rilsu neko govori. Klikni **Prepoznaj govor** i sa
 - **1** Pročitaj svaku rečenicu. Ako je neka reč pogrešna, klikni na nju i ispravi je. Tako će pisati na ekranu. Na slici piše „Dana“, a treba „Danas“.
 - **2** **Iseci sve** izbacuje poštapalice i ponavljanja iz slike i zvuka.
 
-Pogrešiš dok pričaš? Napravi kratku pauzu, pa ponovi rečenicu. Bez pauze program ume da promaši grešku. Program zadrži poslednji pokušaj, a ranije precrta i izbaci. Ako ti neki ipak treba, klikni **Vrati** pored njega.
+Pogrešiš dok pričaš? Napravi kratku pauzu, pa ponovi rečenicu. Program zadrži poslednji pokušaj, a ranije precrta i izbaci. Ako ti neki ipak treba, klikni **Vrati** pored njega. Bez pauze program nekad nije siguran, pa samo označi prvi pokušaj. Tada ti klikneš **Iseci**.
+
+Piše „Govor bez teksta“? Tu se nešto čuje, a program nije razumeo reči. Klikni **Iseci** ili upiši šta je rečeno.
 
 ## 5. Izaberi ritam i napravi rils
 
