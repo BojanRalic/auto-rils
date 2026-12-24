@@ -95,6 +95,91 @@ final class CoreTests: XCTestCase {
         XCTAssertLessThan(less.frames, full.frames)
         for (a, b) in zip(less.segments, less.segments.dropFirst()) { XCTAssertEqual(a.startFrame + a.frames, b.startFrame) }
     }
+    /// Words 0.3 s apart, "|" is a pause of 0.6 s and "/" is the next recording. Returns the text that stays in the reel.
+    func spoken(_ text: String) -> [Word] {
+        var out: [Word] = [], t = 0.0, file = 0
+        for x in text.split(separator: " ").map(String.init) {
+            if x == "|" { t += 0.6 } else if x == "/" { file += 1; t = 0 } else { out.append(Word(text: x, start: t, end: t + 0.28, file: file)); t += 0.3 }
+        }
+        return out
+    }
+    func kept(_ text: String, _ language: String = "sr") -> String {
+        var w = spoken(text); SpeechEditor.suggest(&w, language: language)
+        for x in w where x.cut { XCTAssertEqual(x.hint, SpeechEditor.attempt) }
+        return w.filter { !$0.cut }.map(\.text).joined(separator: " ")
+    }
+    func testOnlyTheLastAttemptStays() {
+        for (said, good) in [
+            // broken off, then from the beginning
+            ("Zdravo svima. | Danas idemo na | Danas idemo na more.", "Zdravo svima. Danas idemo na more."),
+            // broken off in the middle of a word
+            ("Danas vam pokazujem najle- | Danas vam pokazujem najlepšu plažu.", "Danas vam pokazujem najlepšu plažu."),
+            // three attempts, each a different length
+            ("Obično se uvek čuje zvuk | Obično se | Obično se uvek čuje zvuk turista.", "Obično se uvek čuje zvuk turista."),
+            // only a few words
+            ("Ovo je najbolji način da naučite | da naučite engleski jezik.", "Ovo je najbolji način da naučite engleski jezik."),
+            // a corrected word
+            ("Radimo svakog dana od ponedeljka do pet. | Radimo svakog dana od utorka do pet. Dođite.", "Radimo svakog dana od utorka do pet. Dođite."),
+            ("Karta za ulaz košta dvadeset evra. | Karta za ulaz košta trideset evra.", "Karta za ulaz košta trideset evra."),
+            // the new attempt goes on with other words
+            ("Do plaže se stiže za deset. | Do plaže se stiže peške za petnaest minuta.", "Do plaže se stiže peške za petnaest minuta."),
+            // a filler or an apology in between
+            ("Prvo vam treba dobar | hm | izvinite | Prvo vam treba dobar par cipela.", "Prvo vam treba dobar par cipela."),
+            ("Radimo do pet, izvini, do šest.", "Radimo do šest."),
+            // written down a little differently
+            ("Priča o zvuku i svetlu je poput knjige sa slikama. | Priča o zvuku i svetlo je poput knjige sa slikama.", "Priča o zvuku i svetlo je poput knjige sa slikama."),
+            // in the next recording
+            ("Zdravo svima. Danas idemo na / Danas idemo na more.", "Zdravo svima. Danas idemo na more."),
+            // two sentences again
+            ("Ovo je moj grad. Ovde sam rođena. | Ovo je moj grad. Ovde sam rođena i ovde živim.", "Ovo je moj grad. Ovde sam rođena i ovde živim."),
+            // a whole long sentence, after another one that has a similar word
+            ("Posetite hram, mesto poznato širom sveta po ukazanjima. | Italijanski je takođe svakodnevni jezik koji koristi većina onih koji rade u državi, dok se latinski često koristi u obredima. | Italijanski je takođe svakodnevni jezik koji koristi većina onih koji rade u državi, dok se latinski često koristi u obredima.",
+             "Posetite hram, mesto poznato širom sveta po ukazanjima. Italijanski je takođe svakodnevni jezik koji koristi većina onih koji rade u državi, dok se latinski često koristi u obredima."),
+            // a slip on one word
+            ("Idemo na na more.", "Idemo na more."),
+        ] { XCTAssertEqual(kept(said), good) }
+        XCTAssertEqual(kept("My brother makes the... | My sister makes the best coffee in town.", "en"), "My sister makes the best coffee in town.")
+        XCTAssertEqual(kept("The first thing you need is a | um, sorry. | The first thing you need is a good pair of shoes.", "en"), "The first thing you need is a good pair of shoes.")
+        XCTAssertEqual(kept("We open every day at nine. | Let me start again. | We open every day at ten.", "en"), "We open every day at ten.")
+    }
+    func testWhatIsRepeatedOnPurposeStays() {
+        for said in ["Polako, polako, idemo uz brdo.", "Ne, ne, to nije istina.", "Možeš da plivaš u moru. Možeš da šetaš po plaži. Možeš da spavaš na suncu.",
+                     "Ovo nije hotel. Ovo je dom.", "U ponedeljak radimo do pet. U utorak radimo do šest.", "Jedan ide levo, jedan ide desno.", "Da li je skupo? Ne. Da li je lepo? Da.",
+                     "Volim ovo mesto zbog ljudi. Volim ovo mesto zbog hrane.", "Ako želiš mir, idi na selo. Ako želiš gužvu, idi u grad.", "Sve je više i više i više turista.",
+                     "Kafa košta dva evra. Čaj košta dva evra.", "Dan za danom, korak po korak, idemo dalje.",
+                     "Prvo pijemo kafu na trgu. Onda pijemo sok na trgu.", "Neki vole more, neki vole planinu, neki vole grad.", "Jutro je mirno. Veče je mirno. Noć je mirna.",
+                     "Prvi dan smo u Hanoju. Drugi dan smo u Hueu. Treći dan smo u Da Nangu.", "To je to. To je sve što imam.", "Kuće pravimo od biljaka i odeću pravimo od biljaka.", "Tako se budi energija (energija prosvetljenja) u telu.", "Što više učiš, to više znaš."] { XCTAssertEqual(kept(said), said) }
+        for said in ["It is very very beautiful here.", "We met again and again and again.", "You can swim in the sea. You can walk in the hills. You can sleep in the sun.",
+                     "I love this place because of the people. I love this place because of the food.", "If you want to swim, go to the beach. If you want to walk, go to the hills."] { XCTAssertEqual(kept(said, "en"), said) }
+        var w = spoken("I love this place because of the people. I love this place because of the food."); SpeechEditor.suggest(&w, language: "en")
+        XCTAssertEqual(w.filter { $0.hint == SpeechEditor.maybeAttempt }.count, 8, "a doubtful one is only suggested")
+    }
+    func testNothingOfTheCutAttemptIsHeard() {
+        // A pause, the attempt, a sound without words, a pause, the good one.
+        var w = [Word(text: "Prva.", start: 1, end: 1.5, file: 0), Word(text: "Danas", start: 2.5, end: 3, file: 0), Word(text: "Danas", start: 5.2, end: 5.5, file: 0), Word(text: "idemo.", start: 5.5, end: 6, file: 0)]
+        w[1].cut = true
+        let r = SpeechEditor.cut(words: w, silences: [[0.0...1.0, 1.5...2.5, 3.0...3.4, 4.0...5.0, 6.0...7.0]], durations: [7], pause: 0.6)
+        XCTAssertEqual(r.words.map(\.text), ["Prva.", "Danas", "idemo."])
+        for s in r.segments { let a = s.sourceIn, b = a + Double(s.frames) / 30; XCTAssertTrue(b <= 2.52 || a >= 3.98, "\(a)-\(b)") }
+        XCTAssertTrue(r.segments.contains { $0.sourceIn <= 5.0 }, "a word timed late does not lose its beginning")
+        XCTAssertEqual(r.words[1].start - r.words[0].end, 0.8, accuracy: 0.05) // the pause of 0.6 s and the 0.2 s of late timing
+    }
+    func testMissedVoiceIsHeardAgain() {
+        let w = [Word(text: "Obično", start: 1, end: 1.5, file: 0), Word(text: "zvuk", start: 6, end: 6.4, file: 0)]
+        let quiet = [2.0...2.5, 4.5...5.0], h = Transcriber.holes(w, in: 1...7, voice: [1.0...2.0, 2.5...4.5, 5.0...6.4], quiet: quiet)
+        XCTAssertEqual(h.count, 1); XCTAssertEqual(h[0].lowerBound, 1.73, accuracy: 0.01); XCTAssertEqual(h[0].upperBound, 5.9, accuracy: 0.01)
+        XCTAssertEqual(Transcriber.split(1...7, at: h, quiet: quiet) { _ in 0 }, [1.0...2.0, 2.5...4.5, 5.0...7.0])
+        XCTAssertEqual(Transcriber.split(1...7, at: h, quiet: []) { abs($0 - 1.8) }.count, 2, "without a pause it cuts at the quietest moment")
+        XCTAssertEqual(Transcriber.split(1...7, at: [], quiet: quiet) { _ in 0 }, [1...7])
+        XCTAssertTrue(Transcriber.holes([w[0]], in: 1...1.6, voice: [1.0...1.6], quiet: []).isEmpty)
+    }
+    func testManyShortProgramsAllEnd() async throws {
+        try await withThrowingTaskGroup(of: Void.self) { g in
+            for _ in 0..<200 { g.addTask { let p = Process(), out = Pipe(); p.executableURL = URL(fileURLWithPath: "/bin/echo"); p.arguments = ["ok"]; p.standardOutput = out
+                let d = try await p.finish(reading: out); XCTAssertEqual(String(decoding: d, as: UTF8.self), "ok\n"); XCTAssertEqual(p.terminationStatus, 0) } }
+            try await g.waitForAll()
+        }
+    }
     func testEditedSentenceKeepsTimes() {
         let o = [Word(text: "Idemo", start: 0, end: 0.4, file: 0), Word(text: "na", start: 0.5, end: 0.6, file: 0), Word(text: "more", start: 0.7, end: 1.2, file: 0)]
         let n = SpeechEditor.retime(o, text: "Idemo danas na more!")

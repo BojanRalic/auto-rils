@@ -120,9 +120,7 @@ public enum Preview {
         p.executableURL = try Tools.find("filmcraft-cli")
         p.arguments = ["--project", project.path, "export", out.path, "--format", "h264", "--scale", "0.4", "--allow-offline", "--settings", #"{"bitrateKbps":3000,"hardwareEncoding":"auto","gpuRendering":"auto"}"#]
         p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-        try p.run()
-        await withTaskCancellationHandler { await Task.detached { p.waitUntilExit() }.value } onCancel: { p.terminate() }
-        try Task.checkCancellation()
+        _ = try await p.finish()
         guard p.terminationStatus == 0 else { throw RilsError("Brzi pregled nije napravljen. Projekat je ispravno sačuvan i može da se otvori u FilmCraft-u.") }
         return out
     }

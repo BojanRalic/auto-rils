@@ -11,6 +11,26 @@ public enum Tools {
     }
 }
 
+extension Process {
+    /// Runs the program to its end. `waitUntilExit` can miss the end of a program and then wait forever.
+    func finish(reading out: Pipe? = nil) async throws -> Data {
+        let ended = DispatchSemaphore(value: 0)
+        terminationHandler = { _ in ended.signal() }
+        try run()
+        let d = await withTaskCancellationHandler {
+            await withCheckedContinuation { c in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let d = out?.fileHandleForReading.readDataToEndOfFile() ?? Data()
+                    ended.wait()
+                    c.resume(returning: d)
+                }
+            }
+        } onCancel: { terminate() }
+        try Task.checkCancellation()
+        return d
+    }
+}
+
 /// Speech recognition runs on this Mac. The app carries a small model for each language; the large one is an optional download.
 public struct SpeechModel: Equatable {
     public let id: String, size: Int64
@@ -46,11 +66,7 @@ public enum Transcriber {
         let p = Process(), out = Pipe()
         p.executableURL = try Tools.find(tool); p.arguments = args
         p.standardOutput = out; p.standardError = FileHandle.nullDevice
-        try p.run()
-        let d = await withTaskCancellationHandler {
-            await Task.detached { let d = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit(); return d }.value
-        } onCancel: { p.terminate() }
-        try Task.checkCancellation()
+        let d = try await p.finish(reading: out)
         return p.terminationStatus == 0 ? String(decoding: d, as: UTF8.self) : nil
     }
 
@@ -74,6 +90,48 @@ public enum Transcriber {
             let after = i + 1 < parts.count ? (parts[i + 1].lowerBound - p.upperBound) / 2 : max(0, duration - p.upperBound)
             return p.lowerBound - min(0.25, before)...p.upperBound + min(0.25, after)
         }
+    }
+    /// Stretches of voice, at least 0.4 s long, that no word covers.
+    static func holes(_ words: [Word], in part: ClosedRange<Double>, voice: [ClosedRange<Double>], quiet: [ClosedRange<Double>]) -> [ClosedRange<Double>] {
+        var free = voice.filter { $0.overlaps(part) }.map { $0.clamped(to: part) }
+        // A word takes at most about 0.08 s for each letter; a number is spoken much longer than it is written.
+        let covered = words.map { w in w.start - 0.1...w.start + 0.25 + 0.08 * Double(w.text.reduce(0) { $0 + ($1.isNumber ? 6 : 1) }) }
+        for c in covered + quiet {
+            free = free.flatMap { f -> [ClosedRange<Double>] in
+                guard f.overlaps(c) else { return [f] }
+                return (f.lowerBound < c.lowerBound ? [f.lowerBound...c.lowerBound] : []) + (f.upperBound > c.upperBound ? [c.upperBound...f.upperBound] : [])
+            }
+        }
+        var out: [ClosedRange<Double>] = [], sound = 0.0
+        func close() { if let l = out.last, sound < 0.4 || l.upperBound - l.lowerBound < 0.4 { out.removeLast() } }
+        for f in free {
+            if let l = out.last, f.lowerBound - l.upperBound < 1, !words.contains(where: { $0.start > l.upperBound && $0.start < f.lowerBound }) {
+                out[out.count - 1] = l.lowerBound...f.upperBound; sound += f.upperBound - f.lowerBound
+            } else { close(); out.append(f); sound = f.upperBound - f.lowerBound }
+        }
+        close()
+        return out
+    }
+    /// Cuts a part at the pauses around the voice that was left without words. The words of one attempt may stand on the
+    /// sound of the other, so it also looks back by the length of the hole. Without a pause it cuts at the quietest moment.
+    static func split(_ part: ClosedRange<Double>, at holes: [ClosedRange<Double>], quiet: [ClosedRange<Double>], level: (Double) -> Double) -> [ClosedRange<Double>] {
+        var cuts: [ClosedRange<Double>] = []
+        let pauses = quiet.filter { $0.upperBound - $0.lowerBound >= 0.2 && $0.lowerBound > part.lowerBound + 0.3 && $0.upperBound < part.upperBound - 0.3 }
+        for h in holes {
+            let near = pauses.filter { $0.upperBound > 2 * h.lowerBound - h.upperBound - 1 && $0.lowerBound < h.upperBound + 0.5 }
+            if near.isEmpty, let q = stride(from: h.lowerBound - 0.3, to: h.lowerBound + 0.3, by: 0.02).filter({ $0 > part.lowerBound + 0.3 && $0 < part.upperBound - 0.3 }).min(by: { level($0) < level($1) }) { cuts.append(q...q) }
+            cuts += near + [pauses.last { $0.upperBound <= h.lowerBound }, pauses.first { $0.lowerBound >= h.upperBound }].compactMap { $0 }
+        }
+        var out = [part]
+        for c in cuts.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            let l = out[out.count - 1]
+            if c.lowerBound - l.lowerBound > 0.3, l.upperBound - c.upperBound > 0.3 { out[out.count - 1] = l.lowerBound...c.lowerBound; out.append(c.upperBound...l.upperBound) }
+        }
+        return out
+    }
+    /// Loudness in the 40 ms around a moment.
+    static func level(_ pcm: [Float], _ rate: Double, _ t: Double) -> Double {
+        pcm[max(0, min(pcm.count, Int((t - 0.02) * rate)))..<max(0, min(pcm.count, Int((t + 0.02) * rate)))].reduce(0) { $0 + Double($1 * $1) }
     }
     /// Reads lines such as "Speech segment 0: start = 285.00, end = 1433.00", in hundredths of a second.
     static func spoken(_ text: String) -> [ClosedRange<Double>] {
@@ -99,24 +157,41 @@ public enum Transcriber {
             let pcm = try f.load(), wav = tmp.appendingPathComponent("\(i).wav"), failed = RilsError("Prepoznavanje govora nije uspelo za \(f.name).")
             try AudioAnalysis.writeWav16k(pcm, to: wav)
             guard let found = try await run("whisper-vad-speech-segments", ["-vm", Tools.find("ggml-silero-v6.2.0.bin").path, "-vmsd", "28", "-np", "-f", wav.path]) else { throw failed }
-            let speech = parts(spoken(found)), parts = air(speech, duration: Double(pcm.count) / rate), quiet = AudioAnalysis.silences(pcm, rate: rate)
-            guard !parts.isEmpty else { continue }
-            var args = ["-m", model.url.path, "-l", settings.language, "-ojf", "-ml", "1", "-sow", "-dtw", model.dtw, "-nfa", "-np", "--prompt", hint]
-            for (k, p) in parts.enumerated() {
-                let u = tmp.appendingPathComponent("\(i)-\(k)")
-                try AudioAnalysis.writeWav16k(Array(pcm[min(pcm.count, Int(p.lowerBound * rate))..<min(pcm.count, Int(p.upperBound * rate))]), to: u.appendingPathExtension("wav"))
-                args += ["-f", u.appendingPathExtension("wav").path, "-of", u.path]
+            let voice = spoken(found), speech = parts(voice), duration = Double(pcm.count) / rate, quiet = AudioAnalysis.silences(pcm, rate: rate)
+            guard !speech.isEmpty else { continue }
+            func recognise(_ parts: [ClosedRange<Double>], _ name: String) async throws -> [[Word]] {
+                var args = ["-m", model.url.path, "-l", settings.language, "-ojf", "-ml", "1", "-sow", "-dtw", model.dtw, "-nfa", "-np", "--prompt", hint]
+                for (k, p) in parts.enumerated() {
+                    let u = tmp.appendingPathComponent("\(i)-\(name)\(k)")
+                    try AudioAnalysis.writeWav16k(Array(pcm[min(pcm.count, Int(p.lowerBound * rate))..<min(pcm.count, Int(p.upperBound * rate))]), to: u.appendingPathExtension("wav"))
+                    args += ["-f", u.appendingPathExtension("wav").path, "-of", u.path]
+                }
+                guard try await run("whisper-cli", args) != nil else { throw failed }
+                return try parts.enumerated().map { k, p in
+                    guard let d = try? Data(contentsOf: tmp.appendingPathComponent("\(i)-\(name)\(k).json")) else { throw failed }
+                    let from = p.lowerBound, inside = quiet.filter { $0.overlaps(p) }.map { $0.clamped(to: p) }
+                    return try parse(d, file: i, silences: inside.map { $0.lowerBound - from...$0.upperBound - from }, duration: p.upperBound - from, glossary: settings.glossary)
+                        .map { var w = $0; w.start += from; w.end += from; return w }
+                }
             }
-            guard try await run("whisper-cli", args) != nil else { throw failed }
-            for (k, p) in parts.enumerated() {
-                guard let d = try? Data(contentsOf: tmp.appendingPathComponent("\(i)-\(k).json")) else { throw failed }
-                let from = p.lowerBound, inside = quiet.filter { $0.overlaps(p) }.map { $0.clamped(to: p) }
-                var words = try parse(d, file: i, silences: inside.map { $0.lowerBound - from...$0.upperBound - from }, duration: p.upperBound - from, glossary: settings.glossary)
-                    .map { var w = $0; w.start += from; w.end += from; return w }
-                // whisper places the first word up to 0.4 s late, which would clip the start of the voice
-                if let w = words.first, w.start > speech[k].lowerBound { words[0].start = speech[k].lowerBound }
-                all += words
+            typealias Heard = (piece: ClosedRange<Double>, words: [Word])
+            func missed(_ h: Heard) -> [ClosedRange<Double>] { holes(h.words, in: h.piece, voice: voice, quiet: quiet) }
+            func seconds(_ h: [Heard]) -> Double { h.flatMap(missed).reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
+            let first = zip(speech, try await recognise(air(speech, duration: duration), "")).map { [Heard($0, $1)] }
+            // When a sentence is said twice, the model likes to write it down once. Where it left voice without words,
+            // listen again, this time to each side of the pause on its own.
+            var heard = first
+            for round in 1...3 {
+                let new = heard.map { $0.flatMap { h in split(h.piece, at: missed(h), quiet: quiet) { level(pcm, rate, $0) } } }
+                let old = Dictionary(heard.joined().map { ($0.piece, $0.words) }) { a, _ in a }
+                let open = new.joined().filter { old[$0] == nil }
+                if open.isEmpty { break }
+                let fresh = Dictionary(zip(open, try await recognise(air(open, duration: duration), "\(round)-"))) { a, _ in a }
+                heard = new.map { $0.map { ($0, fresh[$0] ?? old[$0] ?? []) } }
             }
+            for k in heard.indices where seconds(heard[k]) >= seconds(first[k]) { heard[k] = first[k] }
+            // whisper places the first word up to 0.4 s late, which would clip the start of the voice
+            all += heard.joined().flatMap { h in h.words.enumerated().map { i, w in var w = w; if i == 0 { w.start = min(w.start, h.piece.lowerBound) }; return w } }
         }
         guard !all.isEmpty else { throw RilsError("Ne čujem govor. Ako u snimku niko ne priča, prebaci ga u folder kadrovi.") }
         SpeechEditor.suggest(&all, language: settings.language)

@@ -54,7 +54,7 @@ Program prati izgled Mac-a. U podešavanjima (Command + zarez) ili u meniju View
 
    Snimci i slike van podfoldera računaju se kao kadrovi.
 2. Ubaci fajlove u podfoldere. Program ih sam primeti. Zatim izaberi profil. Postojeći folder možeš i da prevučeš u prozor.
-3. Ako ima govora, klikni „Prepoznaj govor“, pročitaj tekst, ispravi ga i iseci poštapalice.
+3. Ako ima govora, klikni „Prepoznaj govor“, pročitaj tekst, ispravi ga i iseci poštapalice. Raniji pokušaji iste rečenice već su precrtani.
 4. Izaberi ritam (ili šablon) i klikni „Napravi rils“. „Napravi tri verzije“ daje tri različita početka i ritma.
 5. Pogledaj brzi pregled. Klik na kadar ga menja drugim, a „Napravi novu verziju“ primenjuje izmene.
 6. Klikni „Otvori u FilmCraft-u“ i izvezi.
@@ -85,7 +85,8 @@ Otvori **Export** i klikni plavo dugme **Export**. Početna podešavanja daju 10
 - Balans belog je blag, pa zalazak sunca i neon zadržavaju atmosferu.
 - Snimci se nikad ne ubrzavaju i ne usporavaju.
 - Rils ne može biti duži od 180 s.
-- Poštapalice i ponavljanja program samo predlaže. Seče ih tek kad potvrdiš.
+- Kad se rečenica ponovi zbog greške, ostaje poslednji pokušaj. Raniji program iseče sam, a „Vrati“ ga vraća.
+- Poštapalice i nesigurna ponavljanja program samo predlaže. Seče ih tek kad potvrdiš.
 
 ## Za razvoj
 

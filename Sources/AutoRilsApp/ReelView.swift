@@ -208,7 +208,13 @@ struct SpeechSection: View {
                 Button { reel.transcribe() } label: { Label("Prepoznaj govor", systemImage: "waveform") }.controlSize(.large).disabled(reel.phase.busy)
             } else {
                 let s = reel.sentences
-                let hints = (reel.project.words ?? []).filter { $0.hint != nil && !$0.cut }.count
+                let words = reel.project.words ?? [], hints = words.filter { $0.isSuggested && !$0.cut }.count
+                if words.contains(where: { $0.hint == SpeechEditor.attempt && $0.cut }) {
+                    Notice(icon: "arrow.uturn.backward", text: "Kad je rečenica ponovljena zbog greške, ostaje poslednji pokušaj. Raniji su precrtani i ne ulaze u rils. „Vrati“ ih vraća.") {}
+                }
+                if words.contains(where: { $0.hint == SpeechEditor.maybeAttempt && !$0.cut }) {
+                    Notice(icon: "questionmark.circle", text: "Dve rečenice počinju isto, a završavaju se drugačije. Ako je prva greška, klikni „Iseci“ pored nje.") {}
+                }
                 if hints > 0 {
                     Notice(icon: "scissors", text: "Našao sam poštapalice i ponavljanja: \(hints). Klikni na narandžastu reč da je isečeš iz slike i zvuka.") { Button("Iseci sve") { reel.cutHints() } }
                 }
@@ -226,7 +232,7 @@ extension Reel {
     var sentences: [[Word]] {
         var out: [[Word]] = [], cur: [Word] = []
         for w in project.words ?? [] {
-            if let l = cur.last, l.file != w.file { out.append(cur); cur = [] }
+            if let l = cur.last, l.file != w.file || l.take != w.take { out.append(cur); cur = [] }
             cur.append(w)
             if w.text.last.map({ ".!?…".contains($0) }) ?? false || cur.count >= 24 { out.append(cur); cur = [] }
         }
@@ -237,7 +243,14 @@ extension Reel {
         guard var all = project.words, let a = all.firstIndex(where: { $0.id == old.first?.id }), a + old.count <= all.count else { return }
         all.replaceSubrange(a..<(a + old.count), with: new); project.words = all
     }
-    func cutHints() { project.words = project.words?.map { var w = $0; if w.hint != nil { w.cut = true }; return w } }
+    func cutHints() { project.words = project.words?.map { var w = $0; if w.isSuggested { w.cut = true }; return w } }
+}
+
+extension Word {
+    /// Set when the word belongs to an earlier attempt of a sentence. Such words get a row of their own.
+    var take: String? { hint == SpeechEditor.attempt || hint == SpeechEditor.maybeAttempt ? hint : nil }
+    /// A filler word or a doubled one, which the user cuts by clicking it.
+    var isSuggested: Bool { hint != nil && take == nil }
 }
 
 struct SentenceRow: View {
@@ -250,19 +263,26 @@ struct SentenceRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(ReelBuilder.clock(words[0].start)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                TextField("Rečenica", text: $draft, axis: .vertical).textFieldStyle(.plain).font(.body).focused($editing).onSubmit(commit)
-                    .strikethrough(words.allSatisfy(\.cut)).labelsHidden()
+                if take != nil, allCut {
+                    Text(joined).strikethrough().foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel("Isečeno: \(joined)")
+                } else {
+                    TextField("Rečenica", text: $draft, axis: .vertical).textFieldStyle(.plain).font(.body).focused($editing).onSubmit(commit)
+                        .strikethrough(allCut).labelsHidden()
+                }
+                if let take { Button(allCut ? "Vrati" : "Iseci") { set(Set(words.map(\.id)), !allCut) }.controlSize(.small).help(allCut ? "Vrati \(take) u rils" : "Iseci \(take)") }
                 Button { withAnimation(.spring(response: 0.3, dampingFraction: 1)) { showWords.toggle() } } label: { Image(systemName: "scissors") }
                     .buttonStyle(.borderless).help("Iseci pojedine reči ili celu rečenicu").accessibilityLabel("Iseci reči")
             }
-            if showWords || words.contains(where: { $0.hint != nil || $0.cut }) {
+            // A whole attempt has its own button; its words show up one by one only when some of them are cut.
+            let shown = words.filter { showWords || $0.isSuggested || ($0.cut && !(take != nil && allCut)) }
+            if !shown.isEmpty {
                 Flow {
-                    ForEach(words.filter { showWords || $0.hint != nil || $0.cut }) { w in
+                    ForEach(shown) { w in
                         Button { set([w.id], !w.cut) } label: { Text(w.text).strikethrough(w.cut) }
-                            .buttonStyle(.bordered).controlSize(.small).tint(w.cut ? .bad : w.hint != nil ? .warn : nil)
+                            .buttonStyle(.bordered).controlSize(.small).tint(w.cut ? .bad : w.isSuggested ? .warn : nil)
                             .help(w.cut ? "Vrati reč" : w.hint.map { "Iseci: \($0)" } ?? "Iseci reč")
                     }
-                    if showWords { Button(words.allSatisfy(\.cut) ? "Vrati celu rečenicu" : "Iseci celu rečenicu") { set(Set(words.map(\.id)), !words.allSatisfy(\.cut)) }.controlSize(.small) }
+                    if showWords, take == nil { Button(allCut ? "Vrati celu rečenicu" : "Iseci celu rečenicu") { set(Set(words.map(\.id)), !allCut) }.controlSize(.small) }
                 }
             }
         }
@@ -271,6 +291,8 @@ struct SentenceRow: View {
         .onChange(of: joined) { draft = $0 } // on macOS 13 this closure still sees the old words
         .onChange(of: editing) { if !$0 { commit() } }
     }
+    var take: String? { words[0].take }
+    var allCut: Bool { words.allSatisfy(\.cut) }
     var joined: String { words.map(\.text).joined(separator: " ") }
     func commit() { guard draft != joined else { return }; let n = SpeechEditor.retime(words, text: draft); if n == words { draft = joined } else { reel.replace(words, with: n) } }
     func set(_ ids: Set<UUID>, _ cut: Bool) { reel.replace(words, with: words.map { var w = $0; if ids.contains(w.id) { w.cut = cut }; return w }) }

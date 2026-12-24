@@ -68,3 +68,9 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 - [x] Govor se prepoznaje deo po deo, bez tišine i muzike (0.8.1)
 - [x] Preuzimanje velikog modela nastavlja posle prekida (0.8.1)
 - [ ] Proba malog srpskog modela na pravom snimku sa telefona, uz muziku i buku
+
+## Faza 11: ponovljene rečenice (0.9.0, 24.12.2026)
+
+- [x] Ostaje poslednji pokušaj, raniji se isecaju sami i vraćaju klikom
+- [x] Glas koji je model izostavio iz teksta presluša se ponovo
+- [ ] Proba na pravom snimku sa telefona, sa stvarnim greškama u govoru

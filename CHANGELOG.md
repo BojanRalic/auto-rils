@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.9.0] - 2026-12-24
+- Kad se rečenica ili nekoliko reči ponove zbog greške, u rilsu ostaje samo poslednji pokušaj. Raniji ne ulazi ni u sliku, ni u zvuk, ni u titl.
+- Program prepoznaje rečenicu prekinutu na pola, ispravljenu reč, više pokušaja zaredom, pauzu ili poštapalicu između njih i ponavljanje u sledećem snimku.
+- Raniji pokušaji ostaju precrtani u tekstu, svaki u svom redu. „Vrati“ ih vraća u rils.
+- Kad dve rečenice počinju isto, a završavaju se drugačije, program ne seče sam. Pored prve stoji „Iseci“, pa ti odlučuješ.
+- Kad je ista rečenica izgovorena dva puta, model za govor je ume da zapiše samo jednom. Program sada nađe glas koji je ostao bez teksta i presluša ga ponovo.
+- Ispravljeno: prepoznavanje govora i pravljenje pregleda povremeno su ostajali zaglavljeni bez kraja.
+- Važi za nova prepoznavanja. Za tekst koji već postoji klikni „Prepoznaj ponovo“.
+
 ## [0.8.1] - 2026-12-23
 - Ispravljeno: kad se na srpskom priča sa dužim pauzama, program je preskakao cele rečenice. Sada prvo nađe gde neko govori, pa svaku celinu prepoznaje zasebno. Na probnom snimku sa pet rečenica broj pogrešnih reči pao je sa 59 na 16 od 101.
 - U tišini, šumu i muzici program više ne upisuje izmišljene reči. Ako u snimku niko ne priča, to jasno napiše.
