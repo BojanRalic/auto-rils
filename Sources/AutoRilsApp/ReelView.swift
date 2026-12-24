@@ -231,10 +231,11 @@ struct SpeechSection: View {
 extension Reel {
     var sentences: [[Word]] {
         var out: [[Word]] = [], cur: [Word] = []
-        for w in project.words ?? [] {
+        let all = project.words ?? []
+        for (i, w) in all.enumerated() {
             if let l = cur.last, l.file != w.file || l.take != w.take { out.append(cur); cur = [] }
             cur.append(w)
-            if w.text.last.map({ ".!?…".contains($0) }) ?? false || cur.count >= 24 { out.append(cur); cur = [] }
+            if w.text.closes(before: i + 1 < all.count ? all[i + 1].text : nil) || cur.count >= 24 { out.append(cur); cur = [] }
         }
         if !cur.isEmpty { out.append(cur) }
         return out

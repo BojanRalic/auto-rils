@@ -205,6 +205,18 @@ final class CoreTests: XCTestCase {
             for (a, b) in zip(q, q.dropFirst()) { XCTAssertLessThanOrEqual(a.end, b.start) }
         } }
     }
+    func testFullStopInsideASentenceDoesNotEndIt() {
+        for (w, next, ends) in [("20.", "veku", false), ("20.", "Dođite", true), ("npr.", "more", false), ("U.N.", "expert", false), ("more.", "idemo", true), ("more...", "idemo", true), ("more?", "da", true), ("more", "je", false)] {
+            XCTAssertEqual(w.closes(before: next), ends, "\(w) \(next)")
+        }
+        XCTAssertTrue("20.".closes(before: nil)); XCTAssertTrue("more,".closes(".,", before: "a"))
+        for style in CaptionStyle.allCases {
+            var s = ReelSettings(); s.captionStyle = style
+            let w = words("Istraživanja u 20. veku. Dva oblika."), q = CaptionPlanner.plan(w, settings: s, talking: true, totalFrames: 400)
+            XCTAssertTrue(q.contains { $0.lines.joined().contains(2) && $0.lines.joined().contains(3) }, "\(style): 20. and veku stay together")
+            XCTAssertEqual(CaptionPlanner.display(w, 2, phrase: true), "20."); XCTAssertEqual(CaptionPlanner.display(w, 3, phrase: true), "veku")
+        }
+    }
     func testWordBeforeCommaJoinsTheNextThought() {
         var s = ReelSettings(); s.captionStyle = .phrase
         let w = words("three small habits, first, walk to the coast")

@@ -233,7 +233,7 @@ public enum ReelBuilder {
             try Task.checkCancellation()
             if i % 5 == 0 { progress("Pišem titl", 0.55 + 0.35 * Double(i) / Double(plan.captions.count)) }
             let order = q.lines.flatMap { $0 }
-            let shown = order.map { CaptionPlanner.display(plan.speech.words[$0].text, last: false, phrase: s.captionStyle == .phrase) }
+            let shown = order.map { CaptionPlanner.display(plan.speech.words, $0, phrase: s.captionStyle == .phrase) }
             var body = "", ranges: [(Int, Int)] = [], n = 0
             for (li, l) in q.lines.enumerated() {
                 if li > 0 { body += "\n" }

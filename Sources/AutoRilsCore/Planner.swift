@@ -99,8 +99,8 @@ public enum Rhythm {
             // Speech leads: cut where a thought ends, on the closest beat.
             var stops: [(t: Double, w: Double)] = []
             for i in words.indices.dropLast() {
-                let gap = words[i + 1].start - words[i].end, c = words[i].text.last ?? " "
-                let w = ".!?…".contains(c) ? 0.0 : ",;:".contains(c) || gap > 0.25 ? 0.4 : 1.6
+                let gap = words[i + 1].start - words[i].end, text = words[i].text, next = words[i + 1].text
+                let w = text.closes(before: next) ? 0.0 : text.closes(",;:", before: next) || gap > 0.25 ? 0.4 : 1.6
                 stops.append((words[i + 1].start - min(0.06, max(0, gap) / 2), w))
             }
             while true {
@@ -304,7 +304,7 @@ public enum Planner {
         for a in pool { if let w = match(a, words).first(where: { free($0.start - 0.1) }) { add(a, max(0, w.start - 0.1)) } }
         func turn(_ a: MediaAsset) -> (Int, Int, String) { (number(a.name) ?? 999, recent.contains(a.fingerprint) ? 1 : 0, variant == 0 ? a.name : "") }
         left = left.enumerated().sorted { let a = turn($0.element), b = turn($1.element); return a == b ? $0.offset < $1.offset : a < b }.map(\.element)
-        let starts = words.indices.filter { $0 > 0 && ".!?…,;:".contains(words[$0 - 1].text.last ?? " ") }.map { words[$0].start }
+        let starts = words.indices.filter { $0 > 0 && words[$0 - 1].text.closes(".!?…,;:", before: words[$0].text) }.map { words[$0].start }
         var t = 3.0 // the speaker opens the reel alone
         while let a = left.first, t + len < end - 0.3 {
             let at = starts.filter { abs($0 - t) < s.tempo.insertEvery / 2 && free($0) }.min { abs($0 - t) < abs($1 - t) } ?? t

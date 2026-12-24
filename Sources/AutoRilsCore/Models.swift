@@ -267,6 +267,17 @@ public struct Word: Codable, Identifiable, Equatable {
     var endsPhrase: Bool { text.last.map { ".!?…,;:".contains($0) } ?? false }
 }
 
+public extension String {
+    /// Whether a word closes a thought with one of the marks. The full stop in "u 20. veku", "npr. more" or
+    /// "U.N. expert" belongs to the word, which shows because a small letter follows.
+    func closes(_ marks: String = ".!?…", before next: String?) -> Bool {
+        guard let c = last, marks.contains(c) else { return false }
+        guard c == ".", next?.first?.isLowercase == true else { return true }
+        let w = dropLast().lowercased()
+        return !(w.last?.isNumber == true || (w.contains(".") && !hasSuffix("..")) || ["npr", "tj", "tzv", "dr", "mr", "sv", "st", "vs"].contains(w))
+    }
+}
+
 public struct RilsError: LocalizedError {
     public let message: String
     public init(_ message: String) { self.message = message }

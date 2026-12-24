@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.1] - 2026-12-24
+- Ispravljeno: tačka u „u 20. veku“, „npr. more“ i „U.N. expert“ više ne prekida rečenicu. Tekst i titl ostaju u jednom delu, a kadar se ne menja usred misli.
+- U titlu od nekoliko reči redni broj zadržava tačku.
+
 ## [0.9.0] - 2026-12-24
 - Kad se rečenica ili nekoliko reči ponove zbog greške, u rilsu ostaje samo poslednji pokušaj. Raniji ne ulazi ni u sliku, ni u zvuk, ni u titl.
 - Program prepoznaje rečenicu prekinutu na pola, ispravljenu reč, više pokušaja zaredom, pauzu ili poštapalicu između njih i ponavljanje u sledećem snimku.

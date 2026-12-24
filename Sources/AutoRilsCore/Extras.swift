@@ -37,7 +37,7 @@ public enum PostText {
     public static func draft(words: [String], settings s: ReelSettings, files: [String]) -> String {
         var sentences: [[String]] = [], cur: [String] = []
         // Long spoken sentences are cut at a comma, a post needs short ones.
-        for w in words { cur.append(w); let c = w.last ?? " "; if ".!?…".contains(c) || (c == "," && cur.count >= 9) { sentences.append(cur); cur = [] } }
+        for (i, w) in words.enumerated() { cur.append(w); if w.closes(before: i + 1 < words.count ? words[i + 1] : nil) || (w.last == "," && cur.count >= 9) { sentences.append(cur); cur = [] } }
         if !cur.isEmpty { sentences.append(cur) }
         let stop = stop(s.language)
         var count: [String: Int] = [:]

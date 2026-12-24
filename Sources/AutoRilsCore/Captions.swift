@@ -39,7 +39,7 @@ public enum CaptionPlanner {
         let two = settings.captionStyle == .twoLines
         let wanted = two ? (talking ? 54.0 : 72.0) : 84.0
         let room = zone.width - 2 * outline
-        func text(_ r: [Int]) -> String { r.map { display(w[$0].text, last: false, phrase: !two) }.joined(separator: " ") }
+        func text(_ r: [Int]) -> String { r.map { display(w, $0, phrase: !two) }.joined(separator: " ") }
         func fits(_ r: [Int], _ size: Double) -> Bool { m.width(text(r), size: size) <= room }
 
         func split(_ r: [Int], _ size: Double) -> [[Int]]? { // most even break, no word left alone when avoidable
@@ -61,7 +61,7 @@ public enum CaptionPlanner {
             if !cur.isEmpty {
                 let p = w[cur.last!]
                 // A single word before a comma ("First, walk...") stays with what follows it.
-                let ends = p.text.last.map { (two || cur.count == 1 ? ".!?…" : ".!?…,;:").contains($0) } ?? false
+                let ends = p.text.closes(two || cur.count == 1 ? ".!?…" : ".!?…,;:", before: w[i].text)
                 let full = !two && cur.count >= 4
                 if ends || full || w[i].start - p.end > (two ? 0.7 : 0.4) || split(cur + [i], wanted) == nil { groups.append(cur); cur = [] }
             }
@@ -71,7 +71,7 @@ public enum CaptionPlanner {
         // A lonely word joins its neighbour or borrows a word from it.
         for g in groups.indices.reversed() where g > 0 && groups[g].count == 1 {
             let i = groups[g][0], prev = groups[g - 1]
-            let sentenceBreak = w[prev.last!].text.last.map { ".!?…,;:".contains($0) } ?? false
+            let sentenceBreak = w[prev.last!].text.closes(".!?…,;:", before: w[i].text)
             guard !sentenceBreak, w[i].start - w[prev.last!].end < 0.7 else { continue }
             if prev.count < 4 || two, split(prev + [i], wanted) != nil { groups[g - 1] += [i]; groups[g] = [] }
             else if prev.count >= 3 { groups[g].insert(groups[g - 1].removeLast(), at: 0) }
@@ -81,7 +81,7 @@ public enum CaptionPlanner {
         if two {
             for g in groups.indices where g > 0 {
                 while groups[g].count < 4, groups[g - 1].count > groups[g].count + 1,
-                      !(w[groups[g - 1].last!].text.last.map { ".!?…".contains($0) } ?? false),
+                      !w[groups[g - 1].last!].text.closes(before: w[groups[g][0]].text),
                       split([groups[g - 1].last!] + groups[g], wanted) != nil {
                     groups[g].insert(groups[g - 1].removeLast(), at: 0)
                 }
@@ -103,8 +103,10 @@ public enum CaptionPlanner {
         return out
     }
 
-    /// Short phrases read cleaner without commas and full stops.
-    static func display(_ s: String, last: Bool, phrase: Bool) -> String {
-        phrase ? s.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:…")) : s
+    /// Short phrases read cleaner without commas and full stops, except the one in "20. veku".
+    static func display(_ w: [SpokenWord], _ i: Int, phrase: Bool) -> String {
+        let s = w[i].text
+        if s.last == ".", !s.closes(before: i + 1 < w.count ? w[i + 1].text : nil) { return s }
+        return phrase ? s.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:…")) : s
     }
 }
