@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0] - 2026-12-28
+- U prozoru „Prostor“ postoji i treći izbor: „Obriši sve“. Briše ceo rils: višak, poslednji video, projekat, isečene kadrove, glas, muziku, tekstove i kopiju u folderu „Gotovi videi“.
+- Ako su u folderu rilsa fajlovi koje si sam ubacio, program to kaže i nudi „Zadrži fajlove koje si sam ubacio“. Uključeno je dok ga ne isključiš.
+- Snimci van foldera rilsa se nikad ne diraju. Obrisano ide u Trash, a ako brisanje ne uspe, sve se vraća na svoje mesto.
+- „Obriši sve“ radi i za rils koji nije izvezen.
+
 ## [0.11.0] - 2026-12-28
 - Nov prozor „Prostor“: svi rilsovi na jednom mestu, koliko svaki zauzima i koliko je od toga višak. Otvara se dugmetom sa diskom gore desno ili iz menija File.
 - Dugme „Obriši…“ prvo pokaže šta se briše. Biraš „Obriši samo višak“, posle čega rils i dalje može da se menja, ili „Ostavi samo video“.

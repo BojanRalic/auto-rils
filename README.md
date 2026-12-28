@@ -65,12 +65,13 @@ Rezultat je u podfolderu `auto-rils`: projekti, `naslovne` i `pregledi`. Fajlovi
 
 ### Prostor
 
-Klikni na znak diska gore desno. Prozor „Prostor“ pokazuje sve rilsove, koliko svaki zauzima i koliko je od toga višak: ranije verzije, pregledi i pomoćni fajlovi. Dugme **Obriši…** nudi dva izbora:
+Klikni na znak diska gore desno. Prozor „Prostor“ pokazuje sve rilsove, koliko svaki zauzima i koliko je od toga višak: ranije verzije, pregledi i pomoćni fajlovi. Dugme **Obriši…** nudi tri izbora:
 
 - **Obriši samo višak**: ostaje sve što poslednja verzija koristi, pa rils i dalje možeš da menjaš.
 - **Ostavi samo video**: za kasniju izmenu rils mora ponovo da se složi iz originalnih snimaka.
+- **Obriši sve**: briše ceo rils, zajedno sa videom, projektom i kopijom u folderu `Gotovi videi`.
 
-Originalni snimci, glas, muzika, tekstovi i poslednji izvezen video se nikad ne brišu. Program prepoznaje izvezen video u podfolderu `auto-rils`. Bez njega se rils ne može očistiti. Obrisano ide u Trash, a prostor se oslobodi kad ga isprazniš.
+Kod prva dva izbora ostaju originalni snimci, glas, muzika, tekstovi i poslednji izvezen video. Oni postoje samo kad je rils izvezen u podfolder `auto-rils`. Kod trećeg program nudi da zadrži fajlove koje si sam ubacio u folder rilsa, i to je uključeno dok ne isključiš. Snimci van foldera rilsa se nikad ne diraju. Obrisano ide u Trash, a prostor se oslobodi kad ga isprazniš.
 
 ### Imena fajlova pomažu
 

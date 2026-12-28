@@ -494,4 +494,38 @@ final class CoreTests: XCTestCase {
         let s = try ReelStorage.measure(try reelFolder(files + [("auto-rils/moj rils.mp4", "1")]))
         XCTAssertEqual(paths(s.items(.videoOnly)), ["auto-rils/pregledi/R-v1-pregled.mp4"])
     }
+
+    /// A reel inside a Rils environment, with the approved video in "Gotovi videi" and another reel next to it.
+    func environment(_ reel: [(String, String)]) throws -> (base: URL, reel: URL) {
+        let f = try reelFolder(reel.map { ("Claude-AI/Rilsovi/R/" + $0.0, $0.1) } + [("rils-disk", ""), ("Claude-AI/Gotovi videi/R-v1.mp4", "video"), ("Claude-AI/Gotovi videi/R-v1-opis.txt", "o"), ("Claude-AI/Gotovi videi/Drugi-v1.mp4", "video"), ("Claude-AI/Rilsovi/Drugi/auto-rils/rils.json", "{}")])
+        return (f, f.appendingPathComponent("Claude-AI/Rilsovi/R"))
+    }
+    func left(_ u: URL) throws -> [String] { try FileManager.default.subpathsOfDirectory(atPath: u.path).filter { var d: ObjCBool = false; return FileManager.default.fileExists(atPath: u.appendingPathComponent($0).path, isDirectory: &d) && !d.boolValue }.sorted() }
+
+    func testDeleteAllTakesTheReelAndItsFinishedVideo() throws {
+        let (base, r) = try environment([("auto-rils/rils.json", "{}"), ("auto-rils/isecci.json", #"[{"file":"/x/kadrovi/a.mp4","path":"/S/a.mp4"}]"#), ("kadrovi/a.mp4", "1"), ("glas/g.wav", "1"), ("tekst.txt", "t"), ("auto-rils/R-v1.fcproj", project("kadrovi/a.mp4")), ("auto-rils/izvoz/R-v1.mp4", "video")])
+        let s = try ReelStorage.measure(r), before = try left(base)
+        XCTAssertTrue(s.originals.isEmpty) // footage was cut from files elsewhere
+        XCTAssertEqual(s.finished.map(\.lastPathComponent).sorted(), ["R-v1-opis.txt", "R-v1.mp4"])
+        XCTAssertThrowsError(try s.deleteAll(keepOriginals: true) { _ in throw RilsError("nema") })
+        XCTAssertEqual(try left(base), before)
+        try s.deleteAll(keepOriginals: true) { try FileManager.default.removeItem(at: $0) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: r.path))
+        XCTAssertEqual(try left(base), ["Claude-AI/Gotovi videi/Drugi-v1.mp4", "Claude-AI/Rilsovi/.obrisani-rilsovi.json", "Claude-AI/Rilsovi/Drugi/auto-rils/rils.json", "rils-disk"])
+    }
+
+    func testDeleteAllCanLeaveWhatTheUserPutIn() throws {
+        let files = [("auto-rils/rils.json", "{}"), ("kadrovi/more.mp4", "1"), ("glas/g.wav", "1"), ("ugovor.docx", "1"), ("auto-rils/R-v1.fcproj", project("kadrovi/more.mp4")), ("auto-rils/moj.mp4", "1")]
+        let f = try reelFolder(files), s = try ReelStorage.measure(f)
+        XCTAssertEqual(s.originals.sorted(), ["glas/g.wav", "kadrovi/more.mp4", "ugovor.docx"])
+        let before = try left(f)
+        XCTAssertThrowsError(try s.deleteAll(keepOriginals: true) { _ in throw RilsError("nema") })
+        XCTAssertEqual(try left(f), before)
+        try s.deleteAll(keepOriginals: true) { try FileManager.default.removeItem(at: $0) }
+        XCTAssertEqual(try left(f), ["glas/g.wav", "kadrovi/more.mp4", "ugovor.docx"])
+        XCTAssertFalse(ReelStorage.isReel(f))
+        let g = try reelFolder(files)
+        try ReelStorage.measure(g).deleteAll(keepOriginals: false) { try FileManager.default.removeItem(at: $0) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: g.path))
+    }
 }

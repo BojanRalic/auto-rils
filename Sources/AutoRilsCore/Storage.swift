@@ -6,7 +6,7 @@ import Foundation
 /// by the "rils-montaza" skill has cuttings there instead, and only those that "isecci.json" names as cut from another file may go.
 /// Projects and texts always stay: they take next to nothing, and the version numbers go on from them.
 public struct ReelStorage: Identifiable, Sendable {
-    public enum Mode: String, Codable, Sendable { case extra = "visak", videoOnly = "video" }
+    public enum Mode: String, Codable, Sendable { case extra = "visak", videoOnly = "video", all = "sve" }
     public enum Kind: String, CaseIterable, Sendable {
         case processing = "Ranija obrada titla, zvuka i slike", cuts = "Isečeni kadrovi", exports = "Izvezeni videi ranijih verzija", checks = "Pregledi i slike za proveru"
     }
@@ -25,6 +25,14 @@ public struct ReelStorage: Identifiable, Sendable {
     public var extraBytes: Int64 { extra.reduce(0) { $0 + $1.bytes } }
     public var workingBytes: Int64 { working.reduce(0) { $0 + $1.bytes } }
     public func items(_ m: Mode) -> [Item] { m == .extra ? extra : extra + working }
+    /// What the user put into the reel folder and what may be the only copy. Deleting everything can leave it where it is.
+    public var originals: [String] = []
+    public var originalBytes: Int64 = 0
+    /// Copies of the exported videos in "Gotovi videi", with their captions.
+    public var finished: [URL] = []
+    public var finishedBytes: Int64 = 0
+    public var videoBytes: Int64 = 0
+    public func allBytes(keepOriginals: Bool) -> Int64 { total + finishedBytes - (keepOriginals ? originalBytes : 0) }
 
     static let videos: Set = ["mp4", "mov", "m4v"], media = videos.union(["wav", "mp3", "m4a", "aac", "aif", "aiff", "jpg", "jpeg", "png", "heic", "tif", "tiff"])
 
@@ -47,8 +55,31 @@ public struct ReelStorage: Identifiable, Sendable {
         func parts(_ p: String) -> [String] { p.components(separatedBy: "/") }
         func ext(_ p: String) -> String { (p as NSString).pathExtension.lowercased() }
         let exports = files.filter { videos.contains(ext($0.path)) && ($0.path.hasPrefix("auto-rils/izvoz/") || (parts($0.path).count == 2 && $0.path.hasPrefix("auto-rils/"))) }
+
+        // Only what the list of cuttings names, and only when it was cut from another file.
+        struct Cut: Decodable { var file: String, path: String }
+        let list = work.appendingPathComponent("isecci.json"), skill = fm.fileExists(atPath: list.path)
+        let cuts = Set((skill ? (try? JSONDecoder().decode([Cut].self, from: Data(contentsOf: list))) ?? [] : []).filter { $0.file != $0.path }.map { "kadrovi/" + ($0.file as NSString).lastPathComponent.precomposedStringWithCanonicalMapping })
+
+        // Without the list everything outside of our own folder is the user's. With it, only footage that is not a cutting speaks for originals.
+        let own = files.filter { f in
+            let top = parts(f.path)[0]
+            return top != "auto-rils" && (!skill || (top != "dorada" && media.contains(ext(f.path)) && !cuts.contains(f.path.precomposedStringWithCanonicalMapping)))
+        }
+        if !skill || own.contains(where: { !["glas", "glas-original", "muzika", "logo", "font"].contains(parts($0.path)[0]) }) {
+            r.originals = own.map(\.path); r.originalBytes = own.reduce(0) { $0 + $1.bytes }
+        }
+        let shelf = folder.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Gotovi videi")
+        for u in (try? fm.contentsOfDirectory(at: shelf, includingPropertiesForKeys: [.fileSizeKey])) ?? [] where videos.contains(ext(u.path)) {
+            let n = Int64((try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? -1), name = u.deletingPathExtension().lastPathComponent
+            guard exports.contains(where: { $0.bytes == n && name.hasPrefix((($0.path as NSString).lastPathComponent as NSString).deletingPathExtension) }) else { continue }
+            r.finished.append(u); r.finishedBytes += n
+            let caption = shelf.appendingPathComponent(name + "-opis.txt")
+            if fm.fileExists(atPath: caption.path) { r.finished.append(caption) }
+        }
+
         guard let last = exports.max(by: { $0.changed < $1.changed }) else { return r }
-        r.video = last.url; r.rendered = last.changed
+        r.video = last.url; r.rendered = last.changed; r.videoBytes = last.bytes
         var kept: Set = [last.path]
         if let d = try? Data(contentsOf: work.appendingPathComponent("gotovo.json")), let name = (try? JSONSerialization.jsonObject(with: d) as? [String: Any])?["video"] as? String {
             kept.formUnion(exports.filter { same(($0.path as NSString).lastPathComponent, name) }.map(\.path))
@@ -63,10 +94,6 @@ public struct ReelStorage: Identifiable, Sendable {
         var used: Set<String> = []
         for p in open { used.formUnion(try references(p.url)) }
 
-        // Only what the list of cuttings names, and only when it was cut from another file.
-        struct Cut: Decodable { var file: String, path: String }
-        let list = work.appendingPathComponent("isecci.json"), skill = fm.fileExists(atPath: list.path)
-        let cuts = Set((skill ? (try? JSONDecoder().decode([Cut].self, from: Data(contentsOf: list))) ?? [] : []).filter { $0.file != $0.path }.map { "kadrovi/" + ($0.file as NSString).lastPathComponent.precomposedStringWithCanonicalMapping })
         if skill, !open.isEmpty, files.contains(where: { cuts.contains($0.path.precomposedStringWithCanonicalMapping) }), used.isDisjoint(with: cuts) {
             throw RilsError("Projekat poslednje verzije ne pominje nijedan kadar, pa ne mogu sigurno da odredim šta je višak.")
         }
@@ -117,6 +144,64 @@ public struct ReelStorage: Identifiable, Sendable {
         guard let r = record(folder), r.nacin == .videoOnly else { return false }
         let all = (try? FileManager.default.contentsOfDirectory(at: folder.appendingPathComponent("auto-rils"), includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         return !all.contains { $0.pathExtension == "fcproj" && ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast).timeIntervalSince1970 > r.dan }
+    }
+
+    /// Reels that were deleted whole, kept next to them in a Rils environment, so a backup does not bring them back.
+    struct Deleted: Codable { var dan: Double, ostaje: [String], gotovi: [String] }
+    static func deletedFile(_ folder: URL) -> URL? {
+        let place = folder.deletingLastPathComponent()
+        let base = [place.deletingLastPathComponent(), place.deletingLastPathComponent().deletingLastPathComponent()].contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent("rils-disk").path) }
+        return base ? place.appendingPathComponent(".obrisani-rilsovi.json") : nil
+    }
+
+    /// Moves the whole reel to the Trash, with its copies in "Gotovi videi". Everything goes back if any step fails.
+    @discardableResult public func deleteAll(keepOriginals: Bool, trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws -> Int64 {
+        let fm = FileManager.default, now = try Self.measure(folder), keep = keepOriginals ? now.originals : []
+        guard Self.isReel(folder) else { throw RilsError("Ovo nije folder rilsa.") }
+        let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd HHmmss"
+        let box = folder.deletingLastPathComponent().appendingPathComponent("Auto Rils obrisan \(folder.lastPathComponent) \(day.string(from: .now))"), inside = box.appendingPathComponent(folder.lastPathComponent)
+        var done: [(from: URL, to: URL)] = []
+        func move(_ from: URL, _ to: URL) throws {
+            try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.moveItem(at: from, to: to); done.append((from, to))
+        }
+        do {
+            if keep.isEmpty { try move(folder, inside) }
+            else {
+                // The user's own files are never touched, not even for a moment.
+                let stay = Set(keep)
+                var rest: [(URL, String)] = [], found = Set<String>()
+                guard let all = fm.enumerator(at: folder, includingPropertiesForKeys: [.isDirectoryKey]) else { throw RilsError("Folder rilsa ne može da se pročita.") }
+                while let u = all.nextObject() as? URL {
+                    if (try u.resourceValues(forKeys: [.isDirectoryKey])).isDirectory == true { continue }
+                    // By depth, because the enumerator may spell the folder itself differently (/var and /private/var).
+                    let rel = u.pathComponents.suffix(all.level).joined(separator: "/")
+                    if stay.contains(rel) { found.insert(rel) } else { rest.append((u, rel)) }
+                }
+                guard found == stay else { throw RilsError("Neki od fajlova koje treba zadržati nisu pronađeni.") }
+                for (u, rel) in rest { try move(u, inside.appendingPathComponent(rel)) }
+            }
+            for u in now.finished { try move(u, box.appendingPathComponent("Gotovi videi/\(u.lastPathComponent)")) }
+            try trash(box)
+        } catch {
+            for m in done.reversed() { try? fm.createDirectory(at: m.from.deletingLastPathComponent(), withIntermediateDirectories: true); try? fm.moveItem(at: m.to, to: m.from) }
+            if done.allSatisfy({ fm.fileExists(atPath: $0.from.path) }) { try? fm.removeItem(at: box) }
+            throw RilsError("Rils nije obrisan, sve je ostalo na svom mestu. \(error.localizedDescription)")
+        }
+        if !keep.isEmpty { Self.removeEmpty(folder.appendingPathComponent("auto-rils")); Self.removeEmpty(folder.appendingPathComponent("dorada")) }
+        if let f = Self.deletedFile(folder) {
+            var all = (try? Data(contentsOf: f)).flatMap { try? JSONDecoder().decode([String: Deleted].self, from: $0) } ?? [:]
+            all[folder.lastPathComponent] = Deleted(dan: Date.now.timeIntervalSince1970, ostaje: keep, gotovi: now.finished.map(\.lastPathComponent))
+            // The reel is already gone. Without the note a backup may bring it back, which loses nothing.
+            try? JSONEncoder().encode(all).write(to: f, options: .atomic)
+        }
+        return now.allBytes(keepOriginals: keepOriginals)
+    }
+    /// Removes a folder in which only empty folders are left.
+    private static func removeEmpty(_ dir: URL) {
+        let fm = FileManager.default
+        let left = fm.enumerator(at: dir, includingPropertiesForKeys: [.isDirectoryKey])?.compactMap { $0 as? URL } ?? []
+        if left.allSatisfy({ (try? $0.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }) { try? fm.removeItem(at: dir) }
     }
 
     /// Moves what the user saw on the list to the Trash, as one folder. Everything goes back if any step fails.

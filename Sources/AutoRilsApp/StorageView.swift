@@ -31,11 +31,18 @@ import AutoRilsCore
         if !bad.isEmpty { problem = bad.joined(separator: "\n") }
         if let a = approved { approved = nil; asked = found.first { $0.folder.standardizedFileURL.path == a && !$0.items(.videoOnly).isEmpty } }
     }
-    func clean(_ r: ReelStorage, _ mode: ReelStorage.Mode, _ store: Store) async {
+    func clean(_ r: ReelStorage, _ mode: ReelStorage.Mode, keepOriginals: Bool, _ store: Store) async {
         let open = store.reels.first { $0.project.folder.standardizedFileURL == r.folder.standardizedFileURL }
         if open?.phase.busy == true { problem = "Program upravo radi na ovom rilsu. Sačekaj da završi."; return }
         if NSWorkspace.shared.runningApplications.contains(where: { $0.localizedName == "FilmCraft" }) { problem = "FilmCraft je otvoren i možda koristi ove fajlove. Sačuvaj projekat, zatvori FilmCraft, pa ponovi."; return }
-        do { freed += try await Task.detached { try r.clean(mode) }.value; open?.reload() } catch { problem = error.localizedDescription }
+        if mode == .all, let open { open.forget(); store.remove(open) }
+        do {
+            freed += try await Task.detached { mode == .all ? try r.deleteAll(keepOriginals: keepOriginals) : try r.clean(mode) }.value
+            if mode != .all { open?.reload() }
+        } catch {
+            problem = error.localizedDescription
+            if mode == .all, open != nil { store.add(r.folder) }
+        }
         await load(store)
     }
 }
@@ -63,12 +70,12 @@ struct StorageView: View {
                 }.listStyle(.inset)
             }
             Divider()
-            Label("Originalni snimci, glas, muzika, tekstovi i poslednji izvezen video se nikad ne brišu.", systemImage: "lock").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 20).padding(.vertical, 12)
+            Label("Ništa se ne briše dok ne potvrdiš. Snimci van foldera rilsa se nikad ne diraju.", systemImage: "lock").font(.callout).foregroundStyle(.secondary).padding(.horizontal, 20).padding(.vertical, 12)
         }
         .frame(minWidth: 620, minHeight: 380)
         .task { await model.load(store) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in if model.asked == nil { Task { await model.load(store) } } }
-        .sheet(item: $model.asked) { r in CleanSheet(reel: r) { m in Task { await model.clean(r, m, store) } } }
+        .sheet(item: $model.asked) { r in CleanSheet(reel: r) { m, keep in Task { await model.clean(r, m, keepOriginals: keep, store) } } }
         .alert("Prostor", isPresented: .init(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) { Button("U redu") {} } message: { Text(model.problem ?? "") }
     }
     private var summary: String {
@@ -91,8 +98,7 @@ private struct StorageRow: View {
             Spacer(minLength: 12)
             amount("Ukupno", reel.total, .secondary)
             amount("Višak", reel.extraBytes, reel.extraBytes > 0 ? .primary : .secondary)
-            Button("Obriši…", action: delete).disabled(reel.items(.videoOnly).isEmpty)
-                .help(reel.video == nil ? "Rils još nije izvezen, pa ništa ne može da se obriše." : "Prvo vidiš šta se briše, pa potvrđuješ.")
+            Button("Obriši…", action: delete).help("Prvo vidiš šta se briše, pa potvrđuješ.")
         }
         .padding(.vertical, 6)
         .contextMenu {
@@ -112,33 +118,52 @@ private struct StorageRow: View {
     }
 }
 
-/// The one question: what stays. The kept things come first, the amount is on the button.
+/// The one question: what stays. The amount is on the button.
 private struct CleanSheet: View {
-    var reel: ReelStorage, clean: (ReelStorage.Mode) -> Void
+    var reel: ReelStorage, clean: (ReelStorage.Mode, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var mode: ReelStorage.Mode
-    init(reel: ReelStorage, clean: @escaping (ReelStorage.Mode) -> Void) { self.reel = reel; self.clean = clean; _mode = State(initialValue: reel.extra.isEmpty ? .videoOnly : .extra) }
+    @State private var keep = true
+    init(reel: ReelStorage, clean: @escaping (ReelStorage.Mode, Bool) -> Void) { self.reel = reel; self.clean = clean; _mode = State(initialValue: !reel.extra.isEmpty ? .extra : !reel.working.isEmpty ? .videoOnly : .all) }
+    private var name: String { reel.folder.lastPathComponent }
+    private var keeps: Bool { keep && !reel.originals.isEmpty }
     var body: some View {
-        let items = reel.items(mode), bytes = items.reduce(0) { $0 + $1.bytes }
         VStack(alignment: .leading, spacing: 18) {
-            Heading("Zadovoljan rilsom „\(reel.folder.lastPathComponent)“?", "Obriši ono što više ne treba. Ostaju \(reel.video?.lastPathComponent ?? "video"), originalni snimci, glas, muzika i tekstovi.")
+            Heading(mode == .all ? "Obriši ceo rils „\(name)“?" : reel.video == nil ? "Rils „\(name)“ nije izvezen" : "Zadovoljan rilsom „\(name)“?", note)
             VStack(spacing: 8) {
                 if !reel.extra.isEmpty { choice(.extra, "Obriši samo višak", reel.extraBytes, "Ostaje i sve što poslednja verzija koristi, pa rils i dalje možeš da menjaš.") }
                 if !reel.working.isEmpty { choice(.videoOnly, "Ostavi samo video", reel.extraBytes + reel.workingBytes, "Za kasniju izmenu rils mora ponovo da se složi iz originalnih snimaka.") }
+                choice(.all, "Obriši sve", reel.allBytes(keepOriginals: keeps), keeps ? "Briše ceo rils: video, projekat i sve što je program napravio." : "Briše ceo rils: video, projekat, kadrove, glas, muziku i tekstove.")
             }
-            VStack(spacing: 6) {
-                ForEach(ReelStorage.Kind.allCases, id: \.self) { k in
-                    let n = items.filter { $0.kind == k }
-                    if !n.isEmpty { HStack { Text(k.rawValue); Spacer(); Text(n.reduce(0) { $0 + $1.bytes }.size).monospacedDigit() } }
+            if mode == .all, !reel.originals.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    Toggle("Zadrži fajlove koje si sam ubacio (\(reel.originalBytes.size))", isOn: $keep)
+                    Text("Možda su to jedini primerci. Ostaju u folderu rilsa.").font(.callout).foregroundStyle(.secondary).padding(.leading, 20)
                 }
-            }.font(.callout).foregroundStyle(.secondary)
-            Text("Fajlovi idu u Trash. Prostor se oslobodi kad isprazniš Trash.").font(.callout).foregroundStyle(.secondary)
+            }
+            VStack(spacing: 6) { ForEach(lines, id: \.0) { l in HStack { Text(l.0); Spacer(); Text(l.1.size).monospacedDigit() } } }.font(.callout).foregroundStyle(.secondary)
+            Text("Fajlovi idu u Trash i odatle mogu da se vrate. Prostor se oslobodi kad isprazniš Trash.").font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Kasnije", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Obriši \(bytes.size)") { dismiss(); clean(mode) }.buttonStyle(.borderedProminent).tint(Color.bad)
+                Button(mode == .all ? "Obriši sve, \(bytes.size)" : "Obriši \(bytes.size)") { dismiss(); clean(mode, keeps) }.buttonStyle(.borderedProminent).tint(Color.bad)
             }.controlSize(.large)
         }.padding(24).frame(width: 480).background(LetsAppQuit())
+    }
+    private var note: String {
+        if mode == .all { return "Od rilsa ne ostaje ništa\(keeps ? " osim fajlova koje si sam ubacio" : ""). Snimci van foldera rilsa se ne diraju." }
+        return "Obriši ono što više ne treba. Ostaju \(reel.video?.lastPathComponent ?? "video"), originalni snimci, glas, muzika i tekstovi."
+    }
+    private var bytes: Int64 { mode == .all ? reel.allBytes(keepOriginals: keeps) : reel.items(mode).reduce(0) { $0 + $1.bytes } }
+    /// What the amount is made of.
+    private var lines: [(String, Int64)] {
+        let items = reel.items(mode)
+        var out = ReelStorage.Kind.allCases.map { k in (k.rawValue, items.filter { $0.kind == k }.reduce(Int64(0)) { $0 + $1.bytes }) }
+        if mode == .all {
+            out.append(("Poslednji video", reel.videoBytes)); out.append(("Kopija u folderu Gotovi videi", reel.finishedBytes))
+            out.append(("Projekti i ostali fajlovi", bytes - out.reduce(0) { $0 + $1.1 }))
+        }
+        return out.filter { $0.1 > 0 }
     }
     private func choice(_ m: ReelStorage.Mode, _ title: String, _ bytes: Int64, _ text: String) -> some View {
         Button { mode = m } label: {

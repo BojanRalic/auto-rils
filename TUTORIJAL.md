@@ -103,6 +103,6 @@ Gotov video je u folderu tvog rilsa, u podfolderu **auto-rils**. Prenesi ga na t
 - **Naslovne slike**: klikni na jednu i program ti pokazuje gde je fajl.
 - **Opis objave**: pročitaj ga, izmeni šta želiš i klikni **Kopiraj**.
 
-Kad si rilsom zadovoljan, klikni na znak diska gore desno. U prozoru **Prostor** možeš da obrišeš ono što više ne treba.
+Kad si rilsom zadovoljan, klikni na znak diska gore desno. U prozoru **Prostor** možeš da obrišeš ono što više ne treba, ili ceo rils.
 
-Tvoji snimci se nikad ne menjaju i ne brišu. Sve što program napravi stoji u podfolderu **auto-rils**.
+Program nikad ne menja tvoje snimke. Briše ih samo ako izabereš **Obriši sve** i isključiš **Zadrži fajlove koje si sam ubacio**. Sve što program napravi stoji u podfolderu **auto-rils**.

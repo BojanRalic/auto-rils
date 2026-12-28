@@ -80,3 +80,4 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 
 - [x] Prozor sa svim rilsovima, koliko zauzimaju i koliko je višak
 - [x] Brisanje viška posle potvrde, uz čuvanje originala i poslednjeg videa
+- [x] „Obriši sve“ za ceo rils, sa izborom da ostanu fajlovi koje je korisnik ubacio (0.12.0)

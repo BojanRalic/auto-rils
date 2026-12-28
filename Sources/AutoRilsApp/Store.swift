@@ -59,7 +59,11 @@ typealias Made = ReelBuilder.Result
             self?.save()
         }
     }
+    /// For a reel whose folder is being deleted: a late save would make the folder again.
+    func forget() { cancel(); saving?.cancel(); gone = true }
+    private var gone = false
     func save() {
+        guard !gone else { return }
         try? project.save()
         if !results.isEmpty { try? JSONEncoder().encode(results).write(to: Self.resultFile(project), options: .atomic) }
     }
