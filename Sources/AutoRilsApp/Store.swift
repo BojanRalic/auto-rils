@@ -15,6 +15,7 @@ typealias Made = ReelBuilder.Result
     @Published var phase = Phase.scanning(0)
     @Published var results: [Made] = [] { didSet { scheduleSave() } }
     @Published var chosen = 0
+    @Published private(set) var onlyVideo = false
     /// Footage that another recent reel already shows: asset id to reel name.
     @Published var usedIn: [String: String] = [:]
     /// The choices behind the current result; anything different asks for a new version.
@@ -25,8 +26,16 @@ typealias Made = ReelBuilder.Result
 
     init(_ p: ReelProject) {
         project = p
-        if let d = try? Data(contentsOf: Self.resultFile(p)), let r = try? JSONDecoder().decode([Made].self, from: d) {
-            results = r.filter { FileManager.default.fileExists(atPath: $0.url.path) }; made = p
+        reload()
+    }
+    /// Reads the results again, also after unneeded files were deleted. A reel kept only as a video has nothing to open.
+    func reload() {
+        onlyVideo = ReelStorage.onlyVideo(project.folder)
+        guard !onlyVideo else { results = []; made = nil; return }
+        if let d = try? Data(contentsOf: Self.resultFile(project)), let r = try? JSONDecoder().decode([Made].self, from: d) {
+            results = r.filter { FileManager.default.fileExists(atPath: $0.url.path) }
+            for i in results.indices where results[i].preview.map({ !FileManager.default.fileExists(atPath: $0.path) }) == true { results[i].preview = nil }
+            made = project
         }
     }
     static func resultFile(_ p: ReelProject) -> URL { p.workFolder.appendingPathComponent("rezultat.json") }
@@ -111,6 +120,7 @@ typealias Made = ReelBuilder.Result
         }
         do {
             var new = try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
+            onlyVideo = false
             for i in new.indices {
                 phase = .working(new.count > 1 ? "Verzija \(new[i].letter): brzi pregled i kontrola" : "Pravim brzi pregled i proveravam ga", 0.7 + 0.3 * Double(i) / Double(new.count))
                 guard let r = await previewed(new[i]) else { break }

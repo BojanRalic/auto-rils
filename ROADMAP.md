@@ -75,3 +75,8 @@ Cilj: od foldera do rilsa spremnog za pregled za nekoliko minuta, na svakom Mac-
 - [x] Glas koji je model izostavio iz teksta presluša se ponovo
 - [x] Upozorenje kad se čuje govor bez teksta i kad su dva dela skoro ista (0.10.0)
 - [ ] Proba na pravom snimku sa telefona, sa stvarnim greškama u govoru
+
+## Faza 12: prostor (0.11.0, 28.12.2026) ✓
+
+- [x] Prozor sa svim rilsovima, koliko zauzimaju i koliko je višak
+- [x] Brisanje viška posle potvrde, uz čuvanje originala i poslednjeg videa

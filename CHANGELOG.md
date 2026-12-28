@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] - 2026-12-28
+- Nov prozor „Prostor“: svi rilsovi na jednom mestu, koliko svaki zauzima i koliko je od toga višak. Otvara se dugmetom sa diskom gore desno ili iz menija File.
+- Dugme „Obriši…“ prvo pokaže šta se briše. Biraš „Obriši samo višak“, posle čega rils i dalje može da se menja, ili „Ostavi samo video“.
+- Originalni snimci, glas, muzika, tekstovi i poslednji izvezen video se nikad ne brišu. Rils koji nije izvezen ne može da se očisti.
+- Obrisano ide u Trash kao jedan folder. Ako brisanje ne uspe, sve se vraća na svoje mesto.
+
 ## [0.10.0] - 2026-12-24
 - Kad se u snimku čuje govor kog nema u tekstu, program upozori i napiše vreme. Na tom mestu stoji red „Govor bez teksta“. Možeš da ga isečeš ili da upišeš šta je rečeno.
 - Dva susedna dela teksta koja su skoro ista sada su označena, i kad je jedan zapisan sa greškama. Pored prvog stoji „Iseci“. Tako se vide i ponavljanja bez pauze, koja program ne seče sam.

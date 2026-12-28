@@ -13,9 +13,10 @@ import AutoRilsCore
             CommandGroup(after: .appInfo) { Button("Proveri novu verziju…") { updater.check() } }
             CommandGroup(before: .toolbar) { AppearancePicker().pickerStyle(.menu); Divider() }
             CommandGroup(replacing: .help) { TutorialButton() }
-            CommandGroup(replacing: .newItem) { Button("Novi rils…") { store.naming = true }.keyboardShortcut("n"); Button("Dodaj postojeći folder…") { store.pick() }.keyboardShortcut("o") }
+            CommandGroup(replacing: .newItem) { Button("Novi rils…") { store.naming = true }.keyboardShortcut("n"); Button("Dodaj postojeći folder…") { store.pick() }.keyboardShortcut("o"); Divider(); StorageButton() }
         }
         Window("Kako se pravi rils", id: "tutorial") { TutorialView() }.defaultSize(width: 600, height: 760).defaultPosition(.trailing)
+        Window("Prostor", id: "storage") { StorageView().environmentObject(store) }.defaultSize(width: 720, height: 520)
         Settings {
             TabView {
                 ProgramSettings().tabItem { Label("Program", systemImage: "gearshape") }
@@ -65,6 +66,7 @@ struct RootView: View {
             appearance.apply()
             if !seenTutorial { seenTutorial = true; open(id: "tutorial") }
             if updater.automatic { updater.check(quiet: true) }
+            if ProcessInfo.processInfo.environment["AUTO_RILS_PROSTOR"] != nil { open(id: "storage") }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in store.saveAll() }
         .alert("Izašla je verzija \(updater.available?.version ?? "")", isPresented: $updater.offer) {
@@ -75,6 +77,7 @@ struct RootView: View {
         } message: { Text("Program će se zatvoriti i sam ponovo otvoriti. Tvoji rilsovi i podešavanja ostaju.\n\n\(updater.available?.notes ?? "")") }
         .alert("Verzija programa", isPresented: .init(get: { updater.message != nil }, set: { if !$0 { updater.message = nil } })) { Button("U redu") {} } message: { Text(updater.message ?? "") }
         .toolbar { ToolbarItem { Button { open(id: "tutorial") } label: { Label("Kako se pravi rils", systemImage: "questionmark.circle") }.help("Kako se pravi rils, korak po korak") } }
+        .toolbar { ToolbarItem { Button { open(id: "storage") } label: { Label("Prostor", systemImage: "internaldrive") }.help("Koliko prostora zauzima svaki rils i šta može da se obriše") } }
         .toolbar { ToolbarItem { Button { store.pick() } label: { Label("Dodaj postojeći folder", systemImage: "folder.badge.plus") }.help("Dodaj postojeći folder") } }
         .toolbar { ToolbarItem { Button { store.naming = true } label: { Label("Novi rils", systemImage: "plus") }.help("Novi rils: upiši ime, a program pravi foldere") } }
         .dropDestination(for: URL.self) { urls, _ in urls.forEach { store.add($0) }; return !urls.isEmpty }
@@ -118,7 +121,7 @@ struct ReelRow: View {
         case .scanning: "Pregledam materijal"
         case .working(let t, _): t
         case .failed: "Greška"
-        case .ready: reel.result != nil ? reel.changed ? "Ima novih izmena" : "Napravljen" : reel.assets.isEmpty ? "Nema materijala" : reel.needsTranscript ? "Čeka prepoznavanje govora" : "Spreman"
+        case .ready: reel.onlyVideo ? "Sačuvan je samo video" : reel.result != nil ? reel.changed ? "Ima novih izmena" : "Napravljen" : reel.assets.isEmpty ? "Nema materijala" : reel.needsTranscript ? "Čeka prepoznavanje govora" : "Spreman"
         }
     }
 }

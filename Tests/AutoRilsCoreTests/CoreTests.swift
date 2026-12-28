@@ -431,4 +431,67 @@ final class CoreTests: XCTestCase {
         try fm.createDirectory(at: u.appendingPathComponent("auto-rils"), withIntermediateDirectories: true); try Data(count: 5).write(to: u.appendingPathComponent("auto-rils/rils.json"))
         XCTAssertEqual(big, MediaScanner.signature(of: u), "the app's own files must not trigger a new scan")
     }
+
+    // MARK: Room on the disk
+
+    /// A reel folder in a temporary place: paths with their contents, older first.
+    func reelFolder(_ files: [(String, String)]) throws -> URL {
+        let f = FileManager.default.temporaryDirectory.appendingPathComponent("rils-proba-\(UUID().uuidString)/Moj čas")
+        for (i, (path, text)) in files.enumerated() {
+            let u = f.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: u)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(i) * 60)], ofItemAtPath: u.path)
+        }
+        addTeardownBlock { try? FileManager.default.removeItem(at: f.deletingLastPathComponent()) }
+        return f
+    }
+    func project(_ names: String...) -> String { #"{"media":["# + names.map { "{\"path\":\"/stari/Moj čas/\($0)\"}" }.joined(separator: ",") + "]}" }
+    func paths(_ i: [ReelStorage.Item]) -> [String] { i.map(\.path).sorted() }
+
+    func testSkillReelKeepsWhatTheLastVersionUses() throws {
+        let cut = { (n: String) in "{\"file\":\"/stari/Moj čas/kadrovi/\(n)\",\"path\":\"/Snimci/\(n)\"}" }
+        let f = try reelFolder([
+            ("auto-rils/rils.json", "{}"), ("auto-rils/isecci.json", "[\(cut("staro.mp4")),\(cut("šetnja.mp4"))]"),
+            ("kadrovi/staro.mp4", "11"), ("kadrovi/šetnja.mp4", "22"), ("kadrovi/moj original.mp4", "33"), ("glas/glas.wav", "44"), ("glas-original/glas.wav", "44"), ("muzika/pesma.mp3", "55"),
+            ("dorada/titl-v1.mov", "66"), ("dorada/titl.mov", "77"), ("dorada/beleske.json", "{}"), ("kadrovi.txt", "x"),
+            ("auto-rils/R-v1.fcproj", project("kadrovi/staro.mp4")), ("auto-rils/izvoz/R-v1.mp4", "1"), ("auto-rils/pregledi/R-v1-pregled.mp4", "1"), ("auto-rils/naslovne/R-v1-1.jpg", "1"),
+            ("auto-rils/R-v2.fcproj", project("kadrovi/šetnja.mp4", "dorada/titl.mov", "glas/glas.wav")), ("auto-rils/izvoz/R-v2.mp4", "2"), ("auto-rils/pregledi/R-v2-pregled.mp4", "2"), ("auto-rils/naslovne/R-v2-1.jpg", "2"), ("auto-rils/pregledi/R-v2 kadrovi 1.jpg", "2")])
+        let s = try ReelStorage.measure(f)
+        XCTAssertEqual(s.video?.lastPathComponent, "R-v2.mp4")
+        XCTAssertEqual(paths(s.extra), ["auto-rils/izvoz/R-v1.mp4", "auto-rils/naslovne/R-v1-1.jpg", "auto-rils/pregledi/R-v1-pregled.mp4", "auto-rils/pregledi/R-v2 kadrovi 1.jpg", "dorada/titl-v1.mov", "kadrovi/staro.mp4"])
+        XCTAssertEqual(paths(s.working).map(\.precomposedStringWithCanonicalMapping), ["auto-rils/pregledi/R-v2-pregled.mp4", "dorada/titl.mov", "kadrovi/šetnja.mp4"])
+
+        // A failed Trash puts everything back.
+        let before = try FileManager.default.subpathsOfDirectory(atPath: f.path).sorted()
+        XCTAssertThrowsError(try s.clean(.extra) { _ in throw RilsError("nema") })
+        XCTAssertEqual(try FileManager.default.subpathsOfDirectory(atPath: f.path).sorted(), before)
+
+        var bin: [String] = []
+        try s.clean(.extra) { bin = try FileManager.default.subpathsOfDirectory(atPath: $0.path); try FileManager.default.removeItem(at: $0) }
+        XCTAssertTrue(bin.contains("kadrovi/staro.mp4"))
+        XCTAssertTrue(try ReelStorage.measure(f).extra.isEmpty)
+        XCTAssertFalse(ReelStorage.onlyVideo(f))
+        try ReelStorage.measure(f).clean(.videoOnly) { try FileManager.default.removeItem(at: $0) }
+        for p in ["kadrovi/moj original.mp4", "glas/glas.wav", "glas-original/glas.wav", "muzika/pesma.mp3", "kadrovi.txt", "dorada/beleske.json", "auto-rils/izvoz/R-v2.mp4", "auto-rils/R-v1.fcproj", "auto-rils/naslovne/R-v2-1.jpg"] {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: f.appendingPathComponent(p).path), p)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: f.appendingPathComponent("kadrovi/šetnja.mp4").path))
+        XCTAssertTrue(ReelStorage.onlyVideo(f))
+        XCTAssertEqual(Set(ReelStorage.record(f)!.fajlovi.map(\.ime)).count, 9)
+    }
+
+    func testApprovedAndLastVideoBothStay() throws {
+        let f = try reelFolder([("auto-rils/rils.json", "{}"), ("auto-rils/gotovo.json", #"{"video":"R-v1.mp4"}"#), ("auto-rils/izvoz/R-v0.mp4", "0"), ("auto-rils/izvoz/R-v1.mp4", "1"), ("auto-rils/izvoz/R-v2.mp4", "2")])
+        XCTAssertEqual(paths(try ReelStorage.measure(f).extra), ["auto-rils/izvoz/R-v0.mp4"])
+    }
+
+    func testFootageOfAReelMadeHereIsNeverExtra() throws {
+        let files = [("auto-rils/rils.json", "{}"), ("kadrovi/more.mp4", "1"), ("dorada/moje.mp4", "1"), ("kamera/ja.mov", "1"), ("logo/l.png", "1"), ("plaza.mov", "1"), ("auto-rils/R-v1.fcproj", project("kadrovi/more.mp4")), ("auto-rils/pregledi/R-v1-pregled.mp4", "1")]
+        let open = try reelFolder(files)
+        XCTAssertNil(try ReelStorage.measure(open).video)
+        XCTAssertTrue(try ReelStorage.measure(open).items(.videoOnly).isEmpty) // not exported yet: nothing may go
+        let s = try ReelStorage.measure(try reelFolder(files + [("auto-rils/moj rils.mp4", "1")]))
+        XCTAssertEqual(paths(s.items(.videoOnly)), ["auto-rils/pregledi/R-v1-pregled.mp4"])
+    }
 }

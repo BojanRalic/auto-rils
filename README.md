@@ -63,6 +63,15 @@ Uz rils dobijaš tri naslovne slike i nacrt opisa objave. Ako prevučeš folder 
 
 Rezultat je u podfolderu `auto-rils`: projekti, `naslovne` i `pregledi`. Fajlovi u `pregledi` su mali i nisu za objavu. Svako pravljenje daje novu verziju (`ime-v1.fcproj`, `ime-v2.fcproj`), a stare ostaju. Originalni snimci se nikad ne menjaju.
 
+### Prostor
+
+Klikni na znak diska gore desno. Prozor „Prostor“ pokazuje sve rilsove, koliko svaki zauzima i koliko je od toga višak: ranije verzije, pregledi i pomoćni fajlovi. Dugme **Obriši…** nudi dva izbora:
+
+- **Obriši samo višak**: ostaje sve što poslednja verzija koristi, pa rils i dalje možeš da menjaš.
+- **Ostavi samo video**: za kasniju izmenu rils mora ponovo da se složi iz originalnih snimaka.
+
+Originalni snimci, glas, muzika, tekstovi i poslednji izvezen video se nikad ne brišu. Program prepoznaje izvezen video u podfolderu `auto-rils`. Bez njega se rils ne može očistiti. Obrisano ide u Trash, a prostor se oslobodi kad ga isprazniš.
+
 ### Imena fajlova pomažu
 
 - `01 plaza.mp4`, `02 most.mp4`: brojevi od 1 do 999 na početku određuju redosled.
